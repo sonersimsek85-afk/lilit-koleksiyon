@@ -71,7 +71,7 @@
             "BTcozum"
         ],
         "description": "Dizipod - Yabanci dizi ve film izle (Turkce altyazili)",
-        "fileSize": 20366,
+        "fileSize": 20429,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -80,7 +80,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizipod.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-42b2af95cae159b246cd58b92c6a0bad9c639270611f43e97107b976567f7def"
+        "fileHash": "sha256-0b4581a4af92b6186f622d0045b1ae93fc711ba095203b083fa96825fcea03d6"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/HDFilmCehennemi2.cs3",
