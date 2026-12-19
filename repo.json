@@ -1,6 +1,6 @@
 {
-  "name": "Lilit Koleksiyon",
-  "description": "HDFilmCehennemi, FullHDFilmizlesene, DiziPal, DiziYou ve Anizium — tek CloudStream eklentisi",
+  "name": "Lilit Yeni Kaynaklar",
+  "description": "10 bağımsız film ve dizi kaynağı — test edilerek seçilmiş yeni eklenti seti",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/plugins.json"

@@ -1,4 +1,4 @@
-name: Lilit Koleksiyon derle
+name: Lilit Yeni Kaynaklar derle
 
 concurrency:
   group: lilit-koleksiyon-build
@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,22 +16,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Kaynak ağacı
+        uses: actions/checkout@v4
+        with:
+          path: src
 
-      - uses: actions/setup-java@v4
+      - name: builds dalı
+        uses: actions/checkout@v4
+        with:
+          ref: builds
+          path: builds
+
+      - name: builds çalışma ağacını temizle
+        run: |
+          cd "$GITHUB_WORKSPACE/builds"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+
+      - name: Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/caches/cloudstream
-            ~/.gradle/caches/build-cache-1
-            ~/.gradle/wrapper
-          key: gradle-v1-${{ hashFiles('build.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-v1-
+          java-version: "21"
 
       - name: Android SDK
         run: |
@@ -39,35 +44,28 @@ jobs:
           TOOL="$SDK/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$TOOL" ]; then TOOL="$(command -v sdkmanager)"; fi
           yes | "$TOOL" --licenses >/dev/null 2>&1 || true
-          "$TOOL" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          "$TOOL" "platforms;android-35" "build-tools;35.0.0" >/dev/null || true
 
       - name: Derle
+        working-directory: ${{ github.workspace }}/src
         run: |
           chmod +x gradlew
-          ./gradlew LilitKoleksiyon:make makePluginsJson --console=plain
-          test -f providers/LilitKoleksiyon/build/LilitKoleksiyon.cs3
+          ./gradlew make makePluginsJson --console=plain
+          test -f build/plugins.json
+          cp build/plugins.json "$GITHUB_WORKSPACE/builds/plugins.json"
+          cp repo.json "$GITHUB_WORKSPACE/builds/repo.json"
+          find . -path '*/build/*.cs3' -type f -exec cp {} "$GITHUB_WORKSPACE/builds/" \;
+          ls -lh "$GITHUB_WORKSPACE/builds"/*.cs3
 
-      - name: builds dalına yayınla
+      - name: builds dalına yaz
+        working-directory: ${{ github.workspace }}/builds
         run: |
-          mkdir -p /tmp/out
-          cp providers/LilitKoleksiyon/build/LilitKoleksiyon.cs3 /tmp/out/
-          cp build/plugins.json /tmp/out/
-          cp repo.json /tmp/out/
-          git fetch origin builds || true
-          if git show-ref --verify --quiet refs/remotes/origin/builds; then
-            git checkout -B builds origin/builds
-          else
-            git checkout --orphan builds
-            git rm -rf --cached . >/dev/null 2>&1 || true
-            find . -maxdepth 1 -not -name '.git' -not -name '.' -exec rm -rf {} +
-          fi
-          cp /tmp/out/* .
           git config user.name "lilit-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -f LilitKoleksiyon.cs3 plugins.json repo.json
+          git add -A
           if git diff --cached --quiet; then
             echo "Çıktı değişmedi."
           else
-            git commit -m "Derleme $GITHUB_SHA"
-            git push --force origin builds
+            git commit -m "Lilit 10 kaynak derlemesi $GITHUB_SHA"
+            git push origin HEAD:builds
           fi
