@@ -59,6 +59,7 @@ class Dizipod : MainAPI() {
         val isArticle = this.tagName() == "article"
         val anchor = if (isArticle) this.selectFirst("a.img-link")
             else this.selectFirst("div.img a") ?: this.selectFirst("div.title a") ?: this.selectFirst("a")
+                ?: this.parent()?.takeIf { it.tagName() == "a" }
         val href = anchor?.attr("href")?.takeIf { it.isNotBlank() } ?: return null
         val title = (if (isArticle) this.selectFirst("h3.title") else this.selectFirst("div.title"))
             ?.text()?.trim() ?: return null
