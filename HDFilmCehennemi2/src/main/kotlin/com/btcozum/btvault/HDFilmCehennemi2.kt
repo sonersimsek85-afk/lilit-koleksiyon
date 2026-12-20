@@ -59,7 +59,7 @@ class HDFilmCehennemi2 : MainAPI() {
         "${mainUrl}/tur/biyografi-filmleri/" to "Biyografi",
         "${mainUrl}/tur/tarih-filmleri/" to "Tarih",
         "${mainUrl}/tur/spor-filmleri/" to "Spor",
-        "${mainUrl}/tur/western-filmleri/" to "Western",
+        "${mainUrl}/tur/western-filmleri/" to "Kovboy Filmleri",
         "${mainUrl}/tur/muzik-filmleri/" to "M\u00fczik",
     )
 

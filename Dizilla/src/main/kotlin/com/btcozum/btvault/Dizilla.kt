@@ -35,7 +35,7 @@ class Dizilla : MainAPI() {
         "$mainUrl/#trending" to "En Çok İzlenenler",
         "$mainUrl/#new_releases" to "Yeni Diziler",
         "$mainUrl/#top_rated" to "En Yüksek Puanlılar",
-        "$mainUrl/imdb-top-100" to "IMDb Top 100"
+        "$mainUrl/imdb-top-100" to "IMDb En İyi 100"
     )
 
     private val seriesRegex = Regex("(/dizi/[a-z0-9-]+)")

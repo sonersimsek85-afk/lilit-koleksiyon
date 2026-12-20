@@ -35,7 +35,7 @@ class AnimeciX : MainAPI() {
     override var sequentialMainPageScrollDelay = 200L
 
     override val mainPage = mainPageOf(
-        "${mainUrl}/secure/last-episodes"                          to "Son Eklenen Bolumler",
+        "${mainUrl}/secure/last-episodes"                          to "Son Eklenen Bölümler",
         "${mainUrl}/secure/titles?type=series&onlyStreamable=true" to "Seriler",
         "${mainUrl}/secure/titles?type=movie&onlyStreamable=true"  to "Filmler"
     )

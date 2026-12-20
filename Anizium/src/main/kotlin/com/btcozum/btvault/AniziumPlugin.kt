@@ -1,16 +1,13 @@
 @file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
 package com.btcozum.btvault
 
+import android.content.Context
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.plugins.Plugin
-import android.content.Context
 
 @CloudstreamPlugin
-class RareFilmmPlugin: Plugin() {
+class AniziumPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(RareFilmm())
-        registerExtractorAPI(Odnoklassniki())
-        registerExtractorAPI(OkRuSSL())
-        registerExtractorAPI(OkRuHTTP())
+        registerMainAPI(Anizium())
     }
 }

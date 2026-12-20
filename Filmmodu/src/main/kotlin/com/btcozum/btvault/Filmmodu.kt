@@ -38,7 +38,7 @@ class Filmmodu : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Filmler",
         "$mainUrl/populer-filmler" to "Popüler Filmler",
-        "$mainUrl/trend-filmler" to "Trend Filmler",
+        "$mainUrl/trend-filmler" to "Yükselen Filmler",
         "$mainUrl/imdb-puani-yuksek-filmler" to "IMDb En Yüksek 100",
         "$mainUrl/filmizle/turkce-dublaj-filmler-izle" to "Türkçe Dublaj",
         "$mainUrl/filmizle/turkce-altyazili-filmler-izle" to "Türkçe Altyazılı",

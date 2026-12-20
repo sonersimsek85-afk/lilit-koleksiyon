@@ -39,7 +39,7 @@ class KultFilmler : MainAPI() {
 
     override val mainPage = mainPageOf(
         "${mainUrl}/"                                          to "Ana Sayfa",
-        "${mainUrl}/film-arsivi/"                              to "Film Arsivi",
+        "${mainUrl}/film-arsivi/"                              to "Film Arşivi",
         "${mainUrl}/category/aile-filmleri-izle"               to "Aile",
         "${mainUrl}/category/aksiyon-filmleri-izle"            to "Aksiyon",
         "${mainUrl}/category/animasyon-filmleri-izle"          to "Animasyon",
@@ -55,7 +55,7 @@ class KultFilmler : MainAPI() {
         "${mainUrl}/category/macera-filmleri-izle"             to "Macera",
         "${mainUrl}/category/polisiye-filmleri-izle"           to "Polisiye",
         "${mainUrl}/category/romantik-filmleri-izle"           to "Romantik",
-        "${mainUrl}/category/suc-filmleri-izle"                to "Suc",
+        "${mainUrl}/category/suc-filmleri-izle"                to "Suç",
         "${mainUrl}/category/tarih-filmleri-izle"              to "Tarih",
         "${mainUrl}/category/yerli-filmleri-izle"              to "Yerli",
         "${mainUrl}/dizi-kategori/mini-dizi-izle"              to "Mini Diziler",

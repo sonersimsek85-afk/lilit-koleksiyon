@@ -43,7 +43,7 @@ class AniArsiv : MainAPI() {
         "$mainUrl/api/animes?tur=Macera&sirala=puan_desc" to "Macera",
         "$mainUrl/api/animes?tur=Bilim%20Kurgu&sirala=puan_desc" to "Bilim Kurgu",
         "$mainUrl/api/animes?tur=Do%C4%9Fa%C3%BCst%C3%BC%20G%C3%BC%C3%A7ler&sirala=puan_desc" to "Doğaüstü Güçler",
-        "$mainUrl/api/animes?tur=Shounen&sirala=puan_desc" to "Shounen",
+        "$mainUrl/api/animes?tur=Shounen&sirala=puan_desc" to "Gençlere Yönelik",
         "$mainUrl/api/animes?tur=Okul&sirala=puan_desc" to "Okul",
         "$mainUrl/api/animes?tur=Gizem&sirala=puan_desc" to "Gizem",
         "$mainUrl/api/animes?tur=Korku&sirala=puan_desc" to "Korku"

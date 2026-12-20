@@ -25,7 +25,7 @@ CloudStream için bağımsız film, dizi ve anime eklentileri (tek depo, ayrı `
 6. IzleAI — film/dizi
 7. JetFilmizle — film
 8. KultFilmler — film/dizi
-9. RareFilmm — film
+9. Anizium — anime (katalog/arama; oynatma için Anizium üyeliği gerekir)
 10. SezonlukDizi — dizi
 
 Depo adresi:
