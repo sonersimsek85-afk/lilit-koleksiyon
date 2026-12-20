@@ -34,7 +34,7 @@ class Animizu : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.TvSeries)
+    override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Animeler",
@@ -60,7 +60,7 @@ class Animizu : MainAPI() {
                 ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             val rating = Regex("IMDb\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)").find(box.selectFirst(".episode-date")?.text().orEmpty())
                 ?.groupValues?.get(1)?.replace(",", ".")
-            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
                 this.score = Score.from10(rating)
             })
@@ -84,7 +84,7 @@ class Animizu : MainAPI() {
                 ?: return@forEach
             val poster = img?.attr("data-src")?.takeIf { it.isNotBlank() && !it.contains("lazy.png") }
                 ?: img?.attr("src")?.takeIf { it.isNotBlank() && !it.contains("lazy.png") }
-            out.add(newMovieSearchResponse(title, href, TvType.Movie) { this.posterUrl = poster })
+            out.add(newMovieSearchResponse(title, href, TvType.Anime) { this.posterUrl = poster })
         }
         return out
     }
@@ -99,7 +99,7 @@ class Animizu : MainAPI() {
             if (!catRegex.matches(href)) return@forEach
             if (!seen.add(href)) return@forEach
             val title = a.attr("title").trim().ifBlank { a.text().trim() }.takeIf { it.isNotBlank() } ?: return@forEach
-            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {})
+            out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {})
         }
         return out
     }
@@ -134,7 +134,7 @@ class Animizu : MainAPI() {
                 ?: doc.selectFirst(".poster img")?.attr("src")?.takeIf { it.isNotBlank() }
             val epPlot = doc.selectFirst("meta[name=description]")?.attr("content")
                 ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
-            return newMovieLoadResponse(epTitle, url, TvType.Movie, url) {
+            return newMovieLoadResponse(epTitle, url, TvType.Anime, url) {
                 this.posterUrl = epPoster
                 this.plot = epPlot
             }
@@ -160,7 +160,7 @@ class Animizu : MainAPI() {
                 }
             }
         }
-        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, eps.values.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
+        return newTvSeriesLoadResponse(title, url, TvType.Anime, eps.values.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
             this.posterUrl = poster
             this.plot = plot
         }

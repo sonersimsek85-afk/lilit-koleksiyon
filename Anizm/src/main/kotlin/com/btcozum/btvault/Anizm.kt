@@ -34,7 +34,7 @@ class Anizm : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
+    override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Son Bölümler",
@@ -61,7 +61,7 @@ class Anizm : MainAPI() {
                 .ifBlank { a.text().trim() }.ifBlank { img?.attr("alt")?.trim().orEmpty() }
                 .takeIf { it.isNotBlank() } ?: href.substringAfterLast('/').removeSuffix("-izle")
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
-            out.add(newMovieSearchResponse(title, href, TvType.Movie) { this.posterUrl = poster })
+            out.add(newMovieSearchResponse(title, href, TvType.Anime) { this.posterUrl = poster })
         }
         return out
     }
@@ -81,7 +81,7 @@ class Anizm : MainAPI() {
                 .takeIf { it.isNotBlank() } ?: href.substringAfterLast('/')
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             val rating = card.selectFirst(".v3-catalog-score")?.text()?.trim()
-            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
                 this.score = Score.from10(rating)
             })
@@ -120,7 +120,7 @@ class Anizm : MainAPI() {
         val rating = Regex("([0-9]+[.,][0-9]+)\\s*/\\s*10").find(body)?.groupValues?.get(1)?.replace(',', '.')
 
         if (url.contains("-bolum-izle")) {
-            return newMovieLoadResponse(title, url, TvType.Movie, url) {
+            return newMovieLoadResponse(title, url, TvType.Anime, url) {
                 this.posterUrl = poster
                 this.plot = plot
                 this.score = Score.from10(rating)
@@ -140,13 +140,13 @@ class Anizm : MainAPI() {
             })
         }
         if (eps.isNotEmpty()) {
-            return newTvSeriesLoadResponse(title, url, TvType.TvSeries, eps.distinctBy { it.data }.sortedBy { it.episode }) {
+            return newTvSeriesLoadResponse(title, url, TvType.Anime, eps.distinctBy { it.data }.sortedBy { it.episode }) {
                 this.posterUrl = poster
                 this.plot = plot
                 this.score = Score.from10(rating)
             }
         }
-        return newMovieLoadResponse(title, url, TvType.Movie, url) {
+        return newMovieLoadResponse(title, url, TvType.Anime, url) {
             this.posterUrl = poster
             this.plot = plot
             this.score = Score.from10(rating)

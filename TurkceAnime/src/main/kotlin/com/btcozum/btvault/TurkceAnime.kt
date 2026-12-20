@@ -31,7 +31,7 @@ class TurkceAnime : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.TvSeries)
+    override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Animeler",
@@ -64,7 +64,7 @@ class TurkceAnime : MainAPI() {
                 ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
                 ?: a.text().trim().takeIf { it.isNotBlank() } ?: return@forEach
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
-            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
             })
         }
@@ -117,7 +117,7 @@ class TurkceAnime : MainAPI() {
             val name = a.text().trim().takeIf { it.isNotBlank() && it.length < 80 } ?: "${s}. Sezon ${e}. Bölüm"
             episodes.add(newEpisode(href) { this.name = name; this.season = s; this.episode = e })
         }
-        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes.distinctBy { it.data }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
+        return newTvSeriesLoadResponse(title, url, TvType.Anime, episodes.distinctBy { it.data }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
             this.posterUrl = poster
             this.plot = plot
             this.year = year

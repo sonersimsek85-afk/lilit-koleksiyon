@@ -30,7 +30,7 @@ class Animexe : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
+    override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Popüler Animeler",
@@ -63,7 +63,7 @@ class Animexe : MainAPI() {
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             val rating = card.selectFirst(".a-rating")?.text()?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
             val year = card.selectFirst(".a-meta")?.text()?.let { Regex("(19|20)\\d{2}").find(it)?.value?.toIntOrNull() }
-            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
                 this.year = year
                 this.score = Score.from10(rating)
@@ -115,7 +115,7 @@ class Animexe : MainAPI() {
             }
         }
         val episodes = eps.values.toList().sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
-        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
+        return newTvSeriesLoadResponse(title, url, TvType.Anime, episodes) {
             this.posterUrl = poster
             this.plot = plot
             this.score = Score.from10(rating)

@@ -30,7 +30,7 @@ class AniArsiv : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
+    override val supportedTypes = setOf(TvType.Anime)
 
     override val mainPage = mainPageOf(
         "$mainUrl/api/animes?sort=default" to "Tüm Animeler",
@@ -58,11 +58,11 @@ class AniArsiv : MainAPI() {
         val isMovie = o.optString("kategori").equals("Movie", ignoreCase = true) || o.optInt("bolum_sayisi", 1) <= 1
         val url = "$mainUrl/anime/$slug"
         return if (isMovie) {
-            newTvSeriesSearchResponse(title, url, TvType.Movie) {
+            newTvSeriesSearchResponse(title, url, TvType.Anime) {
                 this.posterUrl = poster; this.year = year; this.score = Score.from10(rating)
             }
         } else {
-            newTvSeriesSearchResponse(title, url, TvType.TvSeries) {
+            newTvSeriesSearchResponse(title, url, TvType.Anime) {
                 this.posterUrl = poster; this.year = year; this.score = Score.from10(rating)
             }
         }
@@ -120,7 +120,7 @@ class AniArsiv : MainAPI() {
                 })
             }
         }
-        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, eps.distinctBy { it.data }) {
+        return newTvSeriesLoadResponse(title, url, TvType.Anime, eps.distinctBy { it.data }) {
             this.posterUrl = poster
             this.plot = plot
             this.year = year
