@@ -20,6 +20,7 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 class Dizibox : MainAPI() {
@@ -44,12 +45,18 @@ class Dizibox : MainAPI() {
         "$mainUrl/#all" to "Tüm Diziler",
         "$mainUrl/#top" to "En Yüksek Puanlılar",
         "$mainUrl/#imdb8" to "IMDb 8+",
-        "$mainUrl/#imdb7" to "IMDb 7+",
-        "$mainUrl/#imdb6" to "IMDb 6+",
-        "$mainUrl/#ae" to "A – E",
-        "$mainUrl/#fk" to "F – K",
-        "$mainUrl/#lr" to "L – R",
-        "$mainUrl/#sz" to "S – Z"
+        "$mainUrl/tur/bilimkurgu/" to "Bilimkurgu Dizileri",
+        "$mainUrl/tur/gizem/" to "Gizem Dizileri",
+        "$mainUrl/tur/gerilim/" to "Gerilim Dizileri",
+        "$mainUrl/tur/aksiyon/" to "Aksiyon Dizileri",
+        "$mainUrl/tur/dram/" to "Dram Dizileri",
+        "$mainUrl/tur/komedi/" to "Komedi Dizileri",
+        "$mainUrl/tur/suc/" to "Suç Dizileri",
+        "$mainUrl/tur/fantastik/" to "Fantastik Dizileri",
+        "$mainUrl/tur/macera/" to "Macera Dizileri",
+        "$mainUrl/tur/korku/" to "Korku Dizileri",
+        "$mainUrl/tur/romantik/" to "Romantik Dizileri",
+        "$mainUrl/tur/belgesel/" to "Belgesel Dizileri"
     )
 
     private suspend fun getSeries(): List<SeriesItem> {
@@ -79,19 +86,49 @@ class Dizibox : MainAPI() {
         }
     }
 
+    private suspend fun getGenrePage(genreUrl: String, page: Int): Pair<List<SearchResponse>, Boolean> {
+        val url = if (page <= 1) genreUrl else "${genreUrl.trimEnd('/')}/page/$page/"
+        val doc: Document = app.get(url, headers = LILIT_HEADERS).document
+        val known = try { getSeries().associateBy { it.url } } catch (_: Exception) { emptyMap() }
+        val cards = doc.select("article.poster-article")
+        val items = cards.mapNotNull { card ->
+            val a = card.selectFirst("a.figure-link[href], a[href*='/diziler/']") ?: return@mapNotNull null
+            val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val img = card.selectFirst("img")
+            val title = card.selectFirst(".archive")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val rawPoster = img?.attr("data-src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+                ?: img?.attr("src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+            val poster = rawPoster?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1")
+            val rating = known[href]?.rating
+            newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = poster
+                this.posterHeaders = LILIT_HEADERS
+                this.score = Score.from10(rating)
+            }
+        }.distinctBy { it.url }
+        val pagesText = doc.selectFirst("span.pages, .woca-pagination .pages")?.text().orEmpty()
+        val total = Regex("(\\d+)\\s*/\\s*(\\d+)").find(pagesText)?.groupValues?.get(2)?.toIntOrNull()
+        val hasNext = if (total != null) page < total else cards.size >= 30
+        return items to hasNext
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        if (request.data.contains("/tur/")) {
+            val (items, hasNext) = try {
+                getGenrePage(request.data, page)
+            } catch (_: Exception) {
+                emptyList<SearchResponse>() to false
+            }
+            return newHomePageResponse(list = HomePageList(request.name, items), hasNext = hasNext)
+        }
         val base = getSeries()
         val key = request.data.substringAfter("#", "all")
         val rated = { min: Double -> base.filter { (it.rating?.replace(",", ".")?.toDoubleOrNull() ?: 0.0) >= min } }
         val all: List<SeriesItem> = when (key) {
             "top" -> base.filter { !it.rating.isNullOrBlank() }.sortedByDescending { it.rating?.replace(",", ".")?.toDoubleOrNull() ?: 0.0 }
             "imdb8" -> rated(8.0)
-            "imdb7" -> rated(7.0)
-            "imdb6" -> rated(6.0)
-            "ae" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'A'..'E' }
-            "fk" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'F'..'K' }
-            "lr" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'L'..'R' }
-            "sz" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'S'..'Z' }
             else -> base
         }
         val perPage = 30

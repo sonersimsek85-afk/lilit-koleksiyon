@@ -43,10 +43,18 @@ class Filmmodu : MainAPI() {
         "$mainUrl/filmizle/turkce-dublaj-filmler-izle" to "Türkçe Dublaj",
         "$mainUrl/filmizle/turkce-altyazili-filmler-izle" to "Türkçe Altyazılı",
         "$mainUrl/yabanci-filmler-izle-hd" to "Yabancı Filmler",
-        "$mainUrl/filmizle/aksiyon-filmleri-izle" to "Aksiyon",
-        "$mainUrl/filmizle/dram-filmleri-izle" to "Dram",
-        "$mainUrl/filmizle/bilim-kurgu-filmleri-izle" to "Bilim Kurgu",
-        "$mainUrl/filmizle/korku-filmleri-izle" to "Korku"
+        "$mainUrl/filmizle/bilim-kurgu-filmleri-izle" to "Bilim Kurgu Filmleri",
+        "$mainUrl/filmizle/gizem-filmleri-izle" to "Gizem Filmleri",
+        "$mainUrl/filmizle/gerilim-filmleri-hd-izle" to "Gerilim Filmleri",
+        "$mainUrl/filmizle/aksiyon-filmleri-izle" to "Aksiyon Filmleri",
+        "$mainUrl/filmizle/dram-filmleri-izle" to "Dram Filmleri",
+        "$mainUrl/filmizle/komedi-filmleri-hd-izle" to "Komedi Filmleri",
+        "$mainUrl/filmizle/suc-filmleri-izle" to "Suç Filmleri",
+        "$mainUrl/filmizle/fantastik-filmler-izle" to "Fantastik Filmler",
+        "$mainUrl/filmizle/macera-filmleri-izle" to "Macera Filmleri",
+        "$mainUrl/filmizle/korku-filmleri-izle" to "Korku Filmleri",
+        "$mainUrl/filmizle/animasyon-filmleri-izle" to "Animasyon Filmleri",
+        "$mainUrl/filmizle/belgesel-filmleri-izle" to "Belgesel Filmleri"
     )
 
     private fun Element.toResult(): SearchResponse? {

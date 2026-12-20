@@ -37,7 +37,19 @@ class DiziFilmIzle : MainAPI() {
         "$mainUrl/turkce-dublaj-filmler" to "Türkçe Dublaj",
         "$mainUrl/turkce-altyazili-filmler" to "Türkçe Altyazılı",
         "$mainUrl/ulke/turkiye-hd" to "Yerli Filmler",
-        "$mainUrl/kesfet" to "Keşfet"
+        "$mainUrl/kesfet" to "Keşfet",
+        "$mainUrl/tur/bilim-kurgu" to "Bilim Kurgu Filmleri",
+        "$mainUrl/tur/gizem" to "Gizem Filmleri",
+        "$mainUrl/tur/gerilim" to "Gerilim Filmleri",
+        "$mainUrl/tur/aksiyon" to "Aksiyon Filmleri",
+        "$mainUrl/tur/dram" to "Dram Filmleri",
+        "$mainUrl/tur/komedi" to "Komedi Filmleri",
+        "$mainUrl/tur/suc" to "Suç Filmleri",
+        "$mainUrl/tur/fantastik" to "Fantastik Filmler",
+        "$mainUrl/tur/macera" to "Macera Filmleri",
+        "$mainUrl/tur/korku" to "Korku Filmleri",
+        "$mainUrl/tur/animasyon" to "Animasyon Filmleri",
+        "$mainUrl/tur/belgesel" to "Belgesel Filmleri"
     )
 
     private val filmRegex = Regex("^(?:https://dizifilmizle\\.to)?(/film/[^/?#]+)")
