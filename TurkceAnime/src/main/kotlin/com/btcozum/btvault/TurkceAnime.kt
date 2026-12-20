@@ -61,7 +61,7 @@ class TurkceAnime : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val url = if (page <= 1) request.data else "$mainUrl/?page=$page"
-        val doc = try { app.get(url).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val doc = try { app.get(url, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseAnime(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = page < 5 && items.isNotEmpty())
     }
@@ -69,7 +69,7 @@ class TurkceAnime : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/ara/?q=$enc").document
+            val doc = app.get("$mainUrl/ara/?q=$enc", headers = LILIT_HEADERS).document
             parseAnime(doc)
         } catch (_: Exception) {
             emptyList()
@@ -79,7 +79,7 @@ class TurkceAnime : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val title = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" izle")?.trim()
             ?: return null
@@ -117,13 +117,13 @@ class TurkceAnime : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data, referer = "$mainUrl/").document
+        val doc = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").document
         val episodeId = doc.selectFirst("[data-episode-id]")?.attr("data-episode-id")?.takeIf { it.isNotBlank() }
             ?: Regex("data-episode-id=\"(\\d+)\"").find(doc.html())?.groupValues?.get(1)
             ?: return false
         val api = app.get(
             "$mainUrl/api/episode/$episodeId/sources",
-            headers = mapOf("Accept" to "application/json", "Referer" to data)
+            headers = LILIT_HEADERS + (mapOf("Accept" to "application/json", "Referer" to data))
         ).text
         val root = try { JSONObject(api) } catch (_: Exception) { return false }
         val translators = root.optJSONArray("translators") ?: return false
@@ -137,7 +137,7 @@ class TurkceAnime : MainAPI() {
                 if (s.optBoolean("locked", false) || s.optBoolean("premium", false)) continue
                 val token = s.optString("token").takeIf { it.isNotBlank() } ?: continue
                 val player = try {
-                    app.get("$mainUrl/player/$token", referer = data, headers = mapOf("Referer" to data)).text
+                    app.get("$mainUrl/player/$token", referer = data, headers = LILIT_HEADERS + (mapOf("Referer" to data))).text
                 } catch (_: Exception) { continue }
                 val streamPath = Regex("<script[^>]*id=\"stream-url\"[^>]*>\\s*\"([^\"]+)\"", RegexOption.DOT_MATCHES_ALL)
                     .find(player)?.groupValues?.get(1)?.replace("\\/", "/")
@@ -161,3 +161,9 @@ class TurkceAnime : MainAPI() {
         return found
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

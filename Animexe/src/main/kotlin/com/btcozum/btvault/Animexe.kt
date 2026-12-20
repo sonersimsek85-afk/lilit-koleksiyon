@@ -57,7 +57,7 @@ class Animexe : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList())
-        val doc = try { app.get(request.data).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseAnime(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
@@ -65,7 +65,7 @@ class Animexe : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/search?q=$enc").document
+            val doc = app.get("$mainUrl/search?q=$enc", headers = LILIT_HEADERS).document
             parseAnime(doc)
         } catch (_: Exception) {
             emptyList()
@@ -75,7 +75,7 @@ class Animexe : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val html = doc.html()
         val title = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" izle")?.trim()
@@ -111,7 +111,7 @@ class Animexe : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val html = app.get(data, referer = "$mainUrl/").text
+        val html = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").text
         val urls = mutableListOf<String>()
         Regex("const\\s+MP4\\s*=\\s*\"([^\"]+)\"").find(html)?.groupValues?.get(1)
             ?.replace("\\/", "/")?.takeIf { it.startsWith("http") }?.let { urls.add(it) }
@@ -138,3 +138,9 @@ class Animexe : MainAPI() {
         return found
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

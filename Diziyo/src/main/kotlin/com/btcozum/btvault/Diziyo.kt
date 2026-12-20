@@ -68,7 +68,7 @@ class Diziyo : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val url = if (page <= 1) request.data else "${request.data.trimEnd('/')}/page/$page/"
-        val doc = try { app.get(url).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val doc = try { app.get(url, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseCards(doc)
         return newHomePageResponse(request.name, items, page < 5 && items.isNotEmpty())
     }
@@ -76,7 +76,7 @@ class Diziyo : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/?s=$enc").document
+            val doc = app.get("$mainUrl/?s=$enc", headers = LILIT_HEADERS).document
             parseCards(doc)
         } catch (_: Exception) {
             emptyList()
@@ -86,7 +86,7 @@ class Diziyo : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val isMovie = url.contains("/film/")
         val title = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.title().substringBefore(" İzle").trim().takeIf { it.isNotBlank() }
@@ -135,7 +135,7 @@ class Diziyo : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data, referer = "$mainUrl/").document
+        val doc = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").document
         val iframe = doc.selectFirst("iframe[src*='cdn-storage']")?.attr("src")
             ?: doc.selectFirst("iframe[src*='/e/']")?.attr("src")
             ?: return false
@@ -151,7 +151,7 @@ class Diziyo : MainAPI() {
 
         var chosen = source
         try {
-            val txt = app.get(abr, referer = "$mainUrl/").text
+            val txt = app.get(abr, headers = LILIT_HEADERS, referer = "$mainUrl/").text
             if (txt.contains("#EXTM3U")) chosen = abr
         } catch (_: Exception) {
         }
@@ -168,10 +168,16 @@ class Diziyo : MainAPI() {
         })
 
         try {
-            val sub = app.get("$base/altyazi/tr.vtt", referer = "$mainUrl/").text
+            val sub = app.get("$base/altyazi/tr.vtt", headers = LILIT_HEADERS, referer = "$mainUrl/").text
             if (sub.contains("WEBVTT")) subtitleCallback.invoke(SubtitleFile("Türkçe", "$base/altyazi/tr.vtt"))
         } catch (_: Exception) {
         }
         return true
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

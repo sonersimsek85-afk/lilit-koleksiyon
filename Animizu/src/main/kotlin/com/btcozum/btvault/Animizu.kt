@@ -55,7 +55,7 @@ class Animizu : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList())
-        val doc = try { app.get(request.data).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseCategories(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
@@ -63,7 +63,7 @@ class Animizu : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/?s=$enc").document
+            val doc = app.get("$mainUrl/?s=$enc", headers = LILIT_HEADERS).document
             parseCategories(doc)
         } catch (_: Exception) {
             emptyList()
@@ -73,7 +73,7 @@ class Animizu : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val title = doc.title().substringBefore(" |").trim().ifBlank {
             doc.selectFirst("h1")?.text()?.trim().orEmpty()
         }.takeIf { it.isNotBlank() } ?: return null
@@ -107,7 +107,7 @@ class Animizu : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data, referer = "$mainUrl/").document
+        val doc = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").document
         val anizmIframe = doc.selectFirst("iframe[src*='anizmplayer.com/video/']")?.attr("src")
         if (anizmIframe == null) {
             val other = doc.selectFirst("iframe[src]")?.attr("src") ?: return false
@@ -121,11 +121,11 @@ class Animizu : MainAPI() {
             app.post(
                 api,
                 data = mapOf("hash" to hash, "r" to "$mainUrl/"),
-                headers = mapOf(
+                headers = LILIT_HEADERS + (mapOf(
                     "X-Requested-With" to "XMLHttpRequest",
                     "Referer" to "https://anizmplayer.com/",
                     "Origin" to "https://anizmplayer.com"
-                ),
+                )),
                 referer = "https://anizmplayer.com/video/$hash"
             ).text
         } catch (_: Exception) {
@@ -149,3 +149,9 @@ class Animizu : MainAPI() {
         return true
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

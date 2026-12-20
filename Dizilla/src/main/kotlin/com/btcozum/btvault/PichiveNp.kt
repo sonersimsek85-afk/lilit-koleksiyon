@@ -66,7 +66,7 @@ object PichiveNp {
     ): Boolean {
         val url = if (iframeUrl.startsWith("//")) "https:$iframeUrl" else iframeUrl
         val html = try {
-            app.get(url, referer = referer, headers = mapOf("Referer" to referer)).text
+            app.get(url, referer = referer, headers = LILIT_HEADERS + (mapOf("Referer" to referer))).text
         } catch (_: Exception) {
             return false
         }
@@ -108,3 +108,9 @@ object PichiveNp {
         return found
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

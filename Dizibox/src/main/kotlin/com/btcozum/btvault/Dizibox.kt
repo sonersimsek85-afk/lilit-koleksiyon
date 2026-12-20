@@ -46,7 +46,7 @@ class Dizibox : MainAPI() {
 
     private suspend fun getSeries(): List<SeriesItem> {
         seriesCache?.let { return it }
-        val doc = app.get("$mainUrl/").document
+        val doc = app.get("$mainUrl/", headers = LILIT_HEADERS).document
         val items = doc.select("ul#all-tv-series-list li.search-target a[href*='/diziler/']")
             .mapNotNull { a ->
                 val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -98,7 +98,7 @@ class Dizibox : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         if (!url.contains("/diziler/")) return null
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val title = doc.selectFirst("#tv-story h1 a")?.text()?.trim()
             ?: doc.selectFirst("#tv-story h1")?.text()?.trim()
             ?: doc.selectFirst("h1")?.text()?.trim()
@@ -127,7 +127,7 @@ class Dizibox : MainAPI() {
             .filter { it.isNotBlank() }.distinct()
         val pages = if (seasonLinks.isNotEmpty()) seasonLinks else listOf(url)
         for (seasonUrl in pages) {
-            val sdoc = if (seasonUrl == url) doc else try { app.get(seasonUrl).document } catch (_: Exception) { continue }
+            val sdoc = if (seasonUrl == url) doc else try { app.get(seasonUrl, headers = LILIT_HEADERS).document } catch (_: Exception) { continue }
             sdoc.select("#episodes a.season-episode, #category-posts a.season-episode, a.season-episode").forEach { a ->
                 val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@forEach
                 val m = Regex("-(\\d+)-sezon-(\\d+)-bolum").find(href) ?: return@forEach
@@ -159,18 +159,18 @@ class Dizibox : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val page = app.get(data, referer = "$mainUrl/").text
+        val page = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").text
         val playerIframe = Regex("<iframe[^>]+src=[\"']([^\"']*player/[^\"']+)[\"']", RegexOption.IGNORE_CASE)
             .find(page)?.groupValues?.get(1)?.replace("&amp;", "&")
             ?: Regex("<iframe[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1)
             ?: return false
         val playerUrl = if (playerIframe.startsWith("//")) "https:$playerIframe"
             else if (playerIframe.startsWith("/")) "$mainUrl$playerIframe" else playerIframe
-        val playerHtml = app.get(playerUrl, referer = data).text
+        val playerHtml = app.get(playerUrl, headers = LILIT_HEADERS, referer = data).text
         val innerIframe = Regex("<iframe[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
             .find(playerHtml)?.groupValues?.get(1)?.takeIf { it.contains("molystream") } ?: return false
         val innerUrl = if (innerIframe.startsWith("//")) "https:$innerIframe" else innerIframe
-        val embedHtml = app.get(innerUrl, referer = playerUrl).text
+        val embedHtml = app.get(innerUrl, headers = LILIT_HEADERS, referer = playerUrl).text
         val m = Regex("CryptoJS\\.AES\\.decrypt\\(\"([^\"]+)\",\\s*\"([^\"]+)\"\\)").find(embedHtml) ?: return false
         val decrypted = DiziboxCrypto.decryptOpenSsl(m.groupValues[1], m.groupValues[2]) ?: return false
         val file = Regex("file:\\s*'([^']+)'").find(decrypted)?.groupValues?.get(1)
@@ -190,3 +190,9 @@ class Dizibox : MainAPI() {
         return true
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

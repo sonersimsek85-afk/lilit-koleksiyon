@@ -59,7 +59,7 @@ class Filmmodu : MainAPI() {
         if (page > 1) {
             return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
         }
-        val doc = app.get(request.data).document
+        val doc = app.get(request.data, headers = LILIT_HEADERS).document
         val items = doc.select("article.movie_box").mapNotNull { it.toResult() }.distinctBy { it.url }
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
@@ -69,11 +69,11 @@ class Filmmodu : MainAPI() {
             val resp = app.post(
                 "$mainUrl/arama/oneri",
                 data = mapOf("q" to query),
-                headers = mapOf(
+                headers = LILIT_HEADERS + (mapOf(
                     "Accept" to "application/json",
                     "X-Requested-With" to "XMLHttpRequest",
                     "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8"
-                ),
+                )),
                 referer = "$mainUrl/"
             ).text
             val root = JSONObject(resp)
@@ -101,7 +101,7 @@ class Filmmodu : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val title = doc.selectFirst("h1 a")?.text()?.trim()
             ?: doc.selectFirst("h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" (")?.trim()
@@ -126,7 +126,7 @@ class Filmmodu : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data).document
+        val doc = app.get(data, headers = LILIT_HEADERS).document
         val dataK = doc.selectFirst("#f_player")?.attr("data-k")?.takeIf { it.isNotBlank() } ?: return false
         val sources = try { JSONArray(dataK) } catch (_: Exception) { return false }
 
@@ -138,11 +138,11 @@ class Filmmodu : MainAPI() {
                 .toString()
             val cihazResp = app.post(
                 "$mainUrl/cihaz",
-                headers = mapOf(
+                headers = LILIT_HEADERS + (mapOf(
                     "Accept" to "application/json",
                     "X-CSRF-TOKEN" to "",
                     "Content-Type" to "application/json"
-                ),
+                )),
                 referer = data,
                 requestBody = cihazBody.toRequestBody("application/json".toMediaType())
             )
@@ -163,7 +163,7 @@ class Filmmodu : MainAPI() {
                 if (!cookieCz.isNullOrBlank()) headers["Cookie"] = "cz=$cookieCz"
                 app.post(
                     "$mainUrl/px",
-                    headers = headers,
+                    headers = LILIT_HEADERS + (headers),
                     cookies = if (!cookieCz.isNullOrBlank()) mapOf("cz" to cookieCz) else emptyMap(),
                     referer = data,
                     requestBody = body.toRequestBody("application/json".toMediaType())
@@ -186,7 +186,7 @@ class Filmmodu : MainAPI() {
 
     private suspend fun handleVidmixi(embedUrl: String, callback: (ExtractorLink) -> Unit): Boolean {
         return try {
-            val html = app.get(embedUrl, referer = "$mainUrl/").text
+            val html = app.get(embedUrl, headers = LILIT_HEADERS, referer = "$mainUrl/").text
             val m = Regex("bePlayer\\('([^']+)',\\s*'([^']+)'\\)").find(html) ?: return false
             val pass = m.groupValues[1]
             val payload = JSONObject(m.groupValues[2].replace("\\/", "/"))
@@ -215,3 +215,9 @@ class Filmmodu : MainAPI() {
         }
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

@@ -61,7 +61,7 @@ class DiziFilmIzle : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
-        val doc = app.get(request.data).document
+        val doc = app.get(request.data, headers = LILIT_HEADERS).document
         val items = parseFilms(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
@@ -69,7 +69,7 @@ class DiziFilmIzle : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/kesfet?q=$enc").document
+            val doc = app.get("$mainUrl/kesfet?q=$enc", headers = LILIT_HEADERS).document
             parseFilms(doc)
         } catch (_: Exception) {
             emptyList()
@@ -79,7 +79,7 @@ class DiziFilmIzle : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val html = doc.html()
         val title = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" |")?.trim()
@@ -105,7 +105,7 @@ class DiziFilmIzle : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val html = app.get(data, referer = "$mainUrl/").text
+        val html = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").text
         val patterns = listOf(
             Regex("\\\\\"embed_player_url_[12]\\\\\":\\\\\"([^\"\\\\]+)"),
             Regex("\"embed_player_url_[12]\"\\s*:\\s*\"([^\"]+)\"")
@@ -124,7 +124,7 @@ class DiziFilmIzle : MainAPI() {
 
     private suspend fun handleVidmixi(embedUrl: String, callback: (ExtractorLink) -> Unit): Boolean {
         return try {
-            val html = app.get(embedUrl, referer = "$mainUrl/").text
+            val html = app.get(embedUrl, headers = LILIT_HEADERS, referer = "$mainUrl/").text
             val m = Regex("bePlayer\\('([^']+)',\\s*'([^']+)'\\)").find(html) ?: return false
             val pass = m.groupValues[1]
             val payload = JSONObject(m.groupValues[2].replace("\\/", "/"))
@@ -150,3 +150,9 @@ class DiziFilmIzle : MainAPI() {
         }
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

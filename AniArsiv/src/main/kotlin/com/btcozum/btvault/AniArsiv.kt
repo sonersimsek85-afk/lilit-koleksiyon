@@ -61,7 +61,7 @@ class AniArsiv : MainAPI() {
         val items = mutableListOf<SearchResponse>()
         var hasNext = false
         try {
-            val root = JSONObject(app.get(url).text)
+            val root = JSONObject(app.get(url, headers = LILIT_HEADERS).text)
             val arr = root.optJSONArray("items") ?: return newHomePageResponse(request.name, emptyList())
             for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { itemToResult(it) }?.let { items.add(it) }
             hasNext = root.optInt("page", page) < root.optInt("total_pages", page)
@@ -73,7 +73,7 @@ class AniArsiv : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val root = JSONObject(app.get("$mainUrl/api/animes?q=$enc&limit=30&page=1").text)
+            val root = JSONObject(app.get("$mainUrl/api/animes?q=$enc&limit=30&page=1", headers = LILIT_HEADERS).text)
             val arr = root.optJSONArray("items") ?: return emptyList()
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> itemToResult(o) } }
         } catch (_: Exception) {
@@ -85,7 +85,7 @@ class AniArsiv : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val slug = Regex("/anime/([^/?#]+)").find(url)?.groupValues?.get(1) ?: return null
-        val o = try { JSONObject(app.get("$mainUrl/api/anime/$slug").text) } catch (_: Exception) { return null }
+        val o = try { JSONObject(app.get("$mainUrl/api/anime/$slug", headers = LILIT_HEADERS).text) } catch (_: Exception) { return null }
         val title = o.optString("baslik").ifBlank { slug }.trim()
         val poster = o.optString("cover_image").ifBlank { o.optString("resim") }.takeIf { it.isNotBlank() }
         val plot = o.optString("ozet").takeIf { it.isNotBlank() }
@@ -120,7 +120,7 @@ class AniArsiv : MainAPI() {
         return try {
             val json = app.get(
                 "https://tau-video.xyz/api/video/$id",
-                headers = mapOf("Accept" to "application/json", "Referer" to embedUrl)
+                headers = LILIT_HEADERS + (mapOf("Accept" to "application/json", "Referer" to embedUrl))
             ).text
             val root = JSONObject(json)
             val urls = root.optJSONArray("urls") ?: return false
@@ -155,11 +155,11 @@ class AniArsiv : MainAPI() {
             val txt = app.post(
                 "https://anizmplayer.com/player/index.php?data=$hash&do=getVideo",
                 data = mapOf("hash" to hash, "r" to "$mainUrl/"),
-                headers = mapOf(
+                headers = LILIT_HEADERS + (mapOf(
                     "X-Requested-With" to "XMLHttpRequest",
                     "Referer" to "https://anizmplayer.com/",
                     "Origin" to "https://anizmplayer.com"
-                ),
+                )),
                 referer = "https://anizmplayer.com/video/$hash"
             ).text
             val j = JSONObject(txt)
@@ -185,7 +185,7 @@ class AniArsiv : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val epSlug = if (data.startsWith("http")) Regex("/bolum/([^/?#]+)").find(data)?.groupValues?.get(1) ?: data else data
-        val root = try { JSONObject(app.get("$mainUrl/api/bolum/$epSlug").text) } catch (_: Exception) { return false }
+        val root = try { JSONObject(app.get("$mainUrl/api/bolum/$epSlug", headers = LILIT_HEADERS).text) } catch (_: Exception) { return false }
         val links = root.optJSONArray("links") ?: return false
         var found = false
         for (i in 0 until links.length()) {
@@ -209,3 +209,9 @@ class AniArsiv : MainAPI() {
         return found
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)

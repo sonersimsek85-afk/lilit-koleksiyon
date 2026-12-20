@@ -59,7 +59,7 @@ class Anizm : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList())
-        val doc = try { app.get(request.data).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseEpisodes(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
@@ -67,7 +67,7 @@ class Anizm : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/arama?q=$enc").document
+            val doc = app.get("$mainUrl/arama?q=$enc", headers = LILIT_HEADERS).document
             val out = mutableListOf<SearchResponse>()
             val seen = mutableSetOf<String>()
             doc.select("article.v3-catalog-card a[href]").forEach { a ->
@@ -97,7 +97,7 @@ class Anizm : MainAPI() {
     override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = app.get(url, headers = LILIT_HEADERS).document
         val html = doc.html()
         val title = doc.selectFirst("h1")?.text()?.trim()
             ?: doc.title().substringBefore(" izle").trim().takeIf { it.isNotBlank() }
@@ -146,11 +146,11 @@ class Anizm : MainAPI() {
             app.post(
                 "https://anizmplayer.com/player/index.php?data=$hash&do=getVideo",
                 data = mapOf("hash" to hash, "r" to "$mainUrl/"),
-                headers = mapOf(
+                headers = LILIT_HEADERS + (mapOf(
                     "X-Requested-With" to "XMLHttpRequest",
                     "Referer" to "https://anizmplayer.com/",
                     "Origin" to "https://anizmplayer.com"
-                ),
+                )),
                 referer = "https://anizmplayer.com/video/$hash"
             ).text
         } catch (_: Exception) { return false }
@@ -175,11 +175,11 @@ class Anizm : MainAPI() {
                 app.post(
                     "https://anizmplayer.com/player/index.php?data=$hash&do=getVideo",
                     data = mapOf("hash" to hash, "r" to "$mainUrl/"),
-                    headers = mapOf(
+                    headers = LILIT_HEADERS + (mapOf(
                         "X-Requested-With" to "XMLHttpRequest",
                         "Referer" to "https://anizmplayer.com/",
                         "Origin" to "https://anizmplayer.com"
-                    ),
+                    )),
                     referer = "https://anizmplayer.com/video/$hash"
                 ).text
             } catch (_: Exception) { continue }
@@ -205,12 +205,12 @@ class Anizm : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val html = app.get(data, referer = "$mainUrl/").text
+        val html = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").text
         val sourceEndpoints = Regex("data-sources=\"([^\"]+)\"").findAll(html)
             .map { it.groupValues[1].replace("&amp;", "&") }.distinct().toList()
         for (endpoint in sourceEndpoints) {
             val jsonText = try {
-                app.get(endpoint, headers = mapOf("X-Requested-With" to "XMLHttpRequest"), referer = data).text
+                app.get(endpoint, headers = LILIT_HEADERS + (mapOf("X-Requested-With" to "XMLHttpRequest")), referer = data).text
             } catch (_: Exception) { continue }
             val videos = try { JSONObject(jsonText).optJSONArray("videos") } catch (_: Exception) { null } ?: continue
             for (i in 0 until minOf(videos.length(), 12)) {
@@ -218,7 +218,7 @@ class Anizm : MainAPI() {
                 val id = v.optInt("id", 0).takeIf { it > 0 } ?: continue
                 val label = v.optString("name").ifBlank { "Kaynak" }
                 val playerResp = try {
-                    app.get("$mainUrl/player/$id", referer = data, headers = mapOf("Referer" to data))
+                    app.get("$mainUrl/player/$id", referer = data, headers = LILIT_HEADERS + (mapOf("Referer" to data)))
                 } catch (_: Exception) { continue }
                 val playerText = playerResp.text
                 val finalUrl = playerResp.url
@@ -245,3 +245,9 @@ class Anizm : MainAPI() {
         return false
     }
 }
+
+private const val LILIT_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+private val LILIT_HEADERS = mapOf(
+    "User-Agent" to LILIT_UA,
+    "Accept-Language" to "tr-TR,tr;q=0.9"
+)
