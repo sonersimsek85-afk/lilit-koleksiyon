@@ -1,0 +1,110 @@
+package com.btcozum.btvault
+
+import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.json.JSONObject
+import java.security.MessageDigest
+
+/** four.pichive.online NP_CONFIG + proof-of-work cozucusu. */
+object PichiveNp {
+    private fun extractConfig(html: String): JSONObject? {
+        val start = html.indexOf("window.NP_CONFIG")
+        if (start < 0) return null
+        val brace = html.indexOf('{', start)
+        if (brace < 0) return null
+        val end = listOf(html.indexOf("window.localStorage2", brace), html.indexOf("</script>", brace))
+            .filter { it > brace }.minOrNull() ?: return null
+        var json = html.substring(brace, end).trim().trimEnd(';').trim()
+        val last = json.lastIndexOf('}')
+        if (last >= 0) json = json.substring(0, last + 1)
+        return try { JSONObject(json) } catch (_: Exception) { null }
+    }
+
+    private fun extractSecret(html: String): String {
+        val m = Regex("String\\.fromCharCode\\(([0-9,\\s]+)\\)").find(html) ?: return "6rhqUr0qWv"
+        return m.groupValues[1].split(',').mapNotNull { it.trim().toIntOrNull() }
+            .takeIf { it.isNotEmpty() }?.map { it.toChar() }?.joinToString("") ?: "6rhqUr0qWv"
+    }
+
+    private fun solveGate(html: String, gateN: String, bits: Int): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        val inlineGate = html.contains("NP_GATE") && html.contains("fromCharCode")
+        if (inlineGate) {
+            val secret = extractSecret(html)
+            val prefix = "$gateN:$secret:"
+            for (i in 0 until 5_000_000) {
+                val nonce = i.toString(36)
+                val h = md.digest((prefix + nonce).toByteArray(Charsets.UTF_8)); md.reset()
+                val w1 = ((h[4].toInt() and 0xFF) shl 24) or ((h[5].toInt() and 0xFF) shl 16) or
+                    ((h[6].toInt() and 0xFF) shl 8) or (h[7].toInt() and 0xFF)
+                if ((w1 and 0xFFF) == 0) return nonce
+            }
+        } else {
+            val prefix = "$gateN:"
+            val shift = (32 - bits).coerceIn(1, 31)
+            for (i in 0 until 5_000_000) {
+                val nonce = i.toString()
+                val h = md.digest((prefix + nonce).toByteArray(Charsets.UTF_8)); md.reset()
+                val w0 = ((h[0].toInt() and 0xFF) shl 24) or ((h[1].toInt() and 0xFF) shl 16) or
+                    ((h[2].toInt() and 0xFF) shl 8) or (h[3].toInt() and 0xFF)
+                if ((w0 ushr shift) == 0) return nonce
+            }
+        }
+        return ""
+    }
+
+    suspend fun resolve(
+        iframeUrl: String,
+        referer: String,
+        sourceName: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val url = if (iframeUrl.startsWith("//")) "https:$iframeUrl" else iframeUrl
+        val html = try {
+            app.get(url, referer = referer, headers = mapOf("Referer" to referer)).text
+        } catch (_: Exception) {
+            return false
+        }
+        val config = extractConfig(html) ?: return false
+        val gate = config.optJSONObject("gate")
+        val gateN = gate?.optString("n").orEmpty()
+        val bits = gate?.optInt("b", 12) ?: 12
+        val suffix = if (gateN.isNotBlank()) "&p=${solveGate(html, gateN, bits)}" else ""
+        var found = false
+        val sources = config.optJSONArray("sources")
+        if (sources != null) {
+            for (i in 0 until sources.length()) {
+                val s = sources.optJSONObject(i) ?: continue
+                val master = s.optString("master").takeIf { it.isNotBlank() } ?: continue
+                val label = s.optString("title").ifBlank { "Kaynak" }
+                val type = s.optString("kind").ifBlank { label }
+                callback.invoke(newExtractorLink(
+                    source = sourceName,
+                    name = "$sourceName - $type",
+                    url = if (suffix.isBlank()) master else master + suffix,
+                    type = ExtractorLinkType.M3U8
+                ) {
+                    this.referer = url
+                    this.quality = Qualities.Unknown.value
+                    this.headers = mapOf("Referer" to url)
+                })
+                found = true
+            }
+        }
+        val subs = config.optJSONArray("subtitles")
+        if (subs != null) {
+            for (i in 0 until subs.length()) {
+                val s = subs.optJSONObject(i) ?: continue
+                val u = s.optString("url").takeIf { it.isNotBlank() } ?: continue
+                val label = s.optString("label").ifBlank { "Altyazı" }
+                subtitleCallback.invoke(SubtitleFile(label, if (suffix.isBlank()) u else u + suffix))
+            }
+        }
+        return found
+    }
+}

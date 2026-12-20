@@ -1,0 +1,192 @@
+@file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
+package com.btcozum.btvault
+
+import com.lagradost.cloudstream3.HomePageList
+import com.lagradost.cloudstream3.HomePageResponse
+import com.lagradost.cloudstream3.LoadResponse
+import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.MainPageRequest
+import com.lagradost.cloudstream3.Score
+import com.lagradost.cloudstream3.SearchResponse
+import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.mainPageOf
+import com.lagradost.cloudstream3.newEpisode
+import com.lagradost.cloudstream3.newHomePageResponse
+import com.lagradost.cloudstream3.newTvSeriesLoadResponse
+import com.lagradost.cloudstream3.newTvSeriesSearchResponse
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.jsoup.nodes.Element
+
+class Dizibox : MainAPI() {
+    override var mainUrl = "https://www.dizibox.live"
+    override var name = "Dizibox"
+    override val hasMainPage = true
+    override var lang = "tr"
+    override val hasQuickSearch = true
+    override val supportedTypes = setOf(TvType.TvSeries)
+
+    private data class SeriesItem(
+        val url: String,
+        val title: String,
+        val poster: String?,
+        val rating: String?
+    )
+
+    @Volatile
+    private var seriesCache: List<SeriesItem>? = null
+
+    override val mainPage = mainPageOf(
+        "$mainUrl/" to "Tüm Diziler"
+    )
+
+    private suspend fun getSeries(): List<SeriesItem> {
+        seriesCache?.let { return it }
+        val doc = app.get("$mainUrl/").document
+        val items = doc.select("ul#all-tv-series-list li.search-target a[href*='/diziler/']")
+            .mapNotNull { a ->
+                val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val title = a.text().trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val img = a.selectFirst("img")
+                val poster = img?.attr("data-src")?.takeIf { it.isNotBlank() }
+                    ?: img?.attr("src")?.takeIf { it.isNotBlank() }
+                val score = a.parent()?.selectFirst("span.label")?.text()?.trim()
+                SeriesItem(href, title, poster, score)
+            }
+            .distinctBy { it.url }
+        seriesCache = items
+        return items
+    }
+
+    private fun SeriesItem.toResult(): SearchResponse {
+        return newTvSeriesSearchResponse(title, url, TvType.TvSeries) {
+            this.posterUrl = poster
+            this.score = Score.from10(rating)
+        }
+    }
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val all = getSeries()
+        val perPage = 30
+        val start = (page - 1) * perPage
+        val slice = if (start >= all.size) emptyList() else all.subList(start, minOf(start + perPage, all.size))
+        val items = slice.map { it.toResult() }
+        return newHomePageResponse(
+            list = HomePageList(name = request.name, list = items),
+            hasNext = start + perPage < all.size
+        )
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        val tokens = q.split(Regex("\\s+")).filter { it.isNotBlank() }
+        return getSeries()
+            .filter { item ->
+                val t = item.title.lowercase()
+                tokens.all { t.contains(it) }
+            }
+            .take(40)
+            .map { it.toResult() }
+    }
+
+    override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
+
+    override suspend fun load(url: String): LoadResponse? {
+        if (!url.contains("/diziler/")) return null
+        val doc = app.get(url).document
+        val title = doc.selectFirst("#tv-story h1 a")?.text()?.trim()
+            ?: doc.selectFirst("#tv-story h1")?.text()?.trim()
+            ?: doc.selectFirst("h1")?.text()?.trim()
+            ?: doc.title().substringBefore(" izle").trim().takeIf { it.isNotBlank() }
+            ?: return null
+
+        val ogImage = doc.selectFirst("meta[property=og:image]")?.attr("content")
+        val poster = doc.selectFirst("#main-cover img")?.let {
+            it.attr("src").ifBlank { it.attr("data-src") }
+        }?.takeIf { it.isNotBlank() } ?: ogImage
+
+        val plot = doc.select("#tv-story p, .tv-overview p")
+            .map { it.text().trim() }
+            .filter { it.length in 40..2000 }
+            .maxByOrNull { it.length }
+            ?: doc.selectFirst("meta[name=description]")?.attr("content")
+
+        val bodyText = doc.selectFirst("#tv-story")?.text().orEmpty()
+        val year = Regex("(19|20)\\d{2}").find(bodyText)?.value?.toIntOrNull()
+            ?: Regex("\"datePublished\"\\s*:\\s*\"(\\d{4})").find(doc.html())?.groupValues?.get(1)?.toIntOrNull()
+        val score = doc.selectFirst("#tv-story .imdb, .imdb-pill__score, span.label-imdb")?.text()?.trim()
+            ?: Regex("\"ratingValue\"\\s*:\\s*\"?([0-9.]+)").find(doc.html())?.groupValues?.get(1)
+
+        val episodes = mutableListOf<com.lagradost.cloudstream3.Episode>()
+        val seasonLinks = doc.select("#seasons-list a[href]").map { it.attr("href") }
+            .filter { it.isNotBlank() }.distinct()
+        val pages = if (seasonLinks.isNotEmpty()) seasonLinks else listOf(url)
+        for (seasonUrl in pages) {
+            val sdoc = if (seasonUrl == url) doc else try { app.get(seasonUrl).document } catch (_: Exception) { continue }
+            sdoc.select("#episodes a.season-episode, #category-posts a.season-episode, a.season-episode").forEach { a ->
+                val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@forEach
+                val m = Regex("-(\\d+)-sezon-(\\d+)-bolum").find(href) ?: return@forEach
+                val s = m.groupValues[1].toIntOrNull() ?: return@forEach
+                val e = m.groupValues[2].toIntOrNull() ?: return@forEach
+                val epName = a.selectFirst("h2, h3")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                    ?: a.text().trim().takeIf { it.isNotBlank() }
+                    ?: "${s}. Sezon ${e}. Bölüm"
+                episodes.add(newEpisode(href) {
+                    this.name = epName
+                    this.season = s
+                    this.episode = e
+                })
+            }
+        }
+
+        val uniqueEpisodes = episodes.distinctBy { it.data }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
+        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, uniqueEpisodes) {
+            this.posterUrl = poster
+            this.year = year
+            this.plot = plot
+            this.score = Score.from10(score)
+        }
+    }
+
+    override suspend fun loadLinks(
+        data: String,
+        isCasting: Boolean,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val page = app.get(data, referer = "$mainUrl/").text
+        val playerIframe = Regex("<iframe[^>]+src=[\"']([^\"']*player/[^\"']+)[\"']", RegexOption.IGNORE_CASE)
+            .find(page)?.groupValues?.get(1)?.replace("&amp;", "&")
+            ?: Regex("<iframe[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1)
+            ?: return false
+        val playerUrl = if (playerIframe.startsWith("//")) "https:$playerIframe"
+            else if (playerIframe.startsWith("/")) "$mainUrl$playerIframe" else playerIframe
+        val playerHtml = app.get(playerUrl, referer = data).text
+        val innerIframe = Regex("<iframe[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+            .find(playerHtml)?.groupValues?.get(1)?.takeIf { it.contains("molystream") } ?: return false
+        val innerUrl = if (innerIframe.startsWith("//")) "https:$innerIframe" else innerIframe
+        val embedHtml = app.get(innerUrl, referer = playerUrl).text
+        val m = Regex("CryptoJS\\.AES\\.decrypt\\(\"([^\"]+)\",\\s*\"([^\"]+)\"\\)").find(embedHtml) ?: return false
+        val decrypted = DiziboxCrypto.decryptOpenSsl(m.groupValues[1], m.groupValues[2]) ?: return false
+        val file = Regex("file:\\s*'([^']+)'").find(decrypted)?.groupValues?.get(1)
+            ?: Regex("file:\\s*\"([^\"]+)\"").find(decrypted)?.groupValues?.get(1)
+            ?: return false
+        val fixed = if (file.startsWith("//")) "https:$file" else file.replace("\\/", "/")
+        callback.invoke(newExtractorLink(
+            source = name,
+            name = name,
+            url = fixed,
+            type = ExtractorLinkType.M3U8
+        ) {
+            this.referer = "https://dbx.molystream.org/"
+            this.quality = Qualities.Unknown.value
+            this.headers = mapOf("Referer" to "https://dbx.molystream.org/")
+        })
+        return true
+    }
+}

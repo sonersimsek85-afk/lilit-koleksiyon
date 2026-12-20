@@ -1,6 +1,6 @@
 {
   "name": "Lilit Yeni Kaynaklar",
-  "description": "10 bağımsız film ve dizi kaynağı — test edilerek seçilmiş yeni eklenti seti",
+  "description": "20 bağımsız film, dizi ve anime kaynağı — test edilerek seçilmiş eklenti seti",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/plugins.json"

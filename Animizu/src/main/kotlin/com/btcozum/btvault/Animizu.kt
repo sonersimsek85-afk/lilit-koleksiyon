@@ -1,0 +1,151 @@
+@file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
+package com.btcozum.btvault
+
+import com.lagradost.cloudstream3.Episode
+import com.lagradost.cloudstream3.HomePageList
+import com.lagradost.cloudstream3.HomePageResponse
+import com.lagradost.cloudstream3.LoadResponse
+import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.MainPageRequest
+import com.lagradost.cloudstream3.Score
+import com.lagradost.cloudstream3.SearchResponse
+import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.mainPageOf
+import com.lagradost.cloudstream3.newEpisode
+import com.lagradost.cloudstream3.newHomePageResponse
+import com.lagradost.cloudstream3.newTvSeriesLoadResponse
+import com.lagradost.cloudstream3.newTvSeriesSearchResponse
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.newExtractorLink
+import com.lagradost.cloudstream3.utils.loadExtractor
+import org.json.JSONObject
+import org.jsoup.nodes.Document
+import java.net.URLEncoder
+
+class Animizu : MainAPI() {
+    override var mainUrl = "https://animizu.com"
+    override var name = "Animizu"
+    override val hasMainPage = true
+    override var lang = "tr"
+    override val hasQuickSearch = true
+    override val supportedTypes = setOf(TvType.TvSeries)
+
+    override val mainPage = mainPageOf(
+        "$mainUrl/" to "Animeler"
+    )
+
+    private val catRegex = Regex("^https://animizu\\.com/category/([^/]+)/?$")
+
+    private fun parseCategories(doc: Document): List<SearchResponse> {
+        val out = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        doc.select("a[href*='/category/']").forEach { a ->
+            val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/') + "/"
+            if (!catRegex.matches(href)) return@forEach
+            if (!seen.add(href)) return@forEach
+            val title = a.attr("title").trim().ifBlank { a.text().trim() }.takeIf { it.isNotBlank() } ?: return@forEach
+            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {})
+        }
+        return out
+    }
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList())
+        val doc = try { app.get(request.data).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val items = parseCategories(doc)
+        return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> {
+        val enc = URLEncoder.encode(query, "UTF-8")
+        return try {
+            val doc = app.get("$mainUrl/?s=$enc").document
+            parseCategories(doc)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
+
+    override suspend fun load(url: String): LoadResponse? {
+        val doc = app.get(url).document
+        val title = doc.title().substringBefore(" |").trim().ifBlank {
+            doc.selectFirst("h1")?.text()?.trim().orEmpty()
+        }.takeIf { it.isNotBlank() } ?: return null
+        val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+        val plot = doc.selectFirst("meta[name=description]")?.attr("content")
+            ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
+
+        val eps = linkedMapOf<String, Episode>()
+        doc.select("a[href*='-bolum']").forEach { a ->
+            val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/') + "/"
+            val m = Regex("^https://animizu\\.com/[a-z0-9-]+-(\\d+)-sezon-(\\d+)-bolum/?$").find(href) ?: return@forEach
+            val s = m.groupValues[1].toIntOrNull() ?: return@forEach
+            val e = m.groupValues[2].toIntOrNull() ?: return@forEach
+            if (!eps.containsKey(href)) {
+                eps[href] = newEpisode(href) {
+                    this.name = "${s}. Sezon ${e}. Bölüm"
+                    this.season = s
+                    this.episode = e
+                }
+            }
+        }
+        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, eps.values.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
+            this.posterUrl = poster
+            this.plot = plot
+        }
+    }
+
+    override suspend fun loadLinks(
+        data: String,
+        isCasting: Boolean,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val doc = app.get(data, referer = "$mainUrl/").document
+        val anizmIframe = doc.selectFirst("iframe[src*='anizmplayer.com/video/']")?.attr("src")
+        if (anizmIframe == null) {
+            val other = doc.selectFirst("iframe[src]")?.attr("src") ?: return false
+            val fixedOther = if (other.startsWith("//")) "https:$other" else other
+            return try { loadExtractor(fixedOther, "$mainUrl/", subtitleCallback, callback) } catch (_: Exception) { false }
+        }
+        val fixed = if (anizmIframe.startsWith("//")) "https:$anizmIframe" else anizmIframe
+        val hash = Regex("anizmplayer\\.com/video/([a-zA-Z0-9]+)").find(fixed)?.groupValues?.get(1) ?: return false
+        val api = "https://anizmplayer.com/player/index.php?data=$hash&do=getVideo"
+        val jsonText = try {
+            app.post(
+                api,
+                data = mapOf("hash" to hash, "r" to "$mainUrl/"),
+                headers = mapOf(
+                    "X-Requested-With" to "XMLHttpRequest",
+                    "Referer" to "https://anizmplayer.com/",
+                    "Origin" to "https://anizmplayer.com"
+                ),
+                referer = "https://anizmplayer.com/video/$hash"
+            ).text
+        } catch (_: Exception) {
+            return false
+        }
+        val j = try { JSONObject(jsonText) } catch (_: Exception) { return false }
+        val source = j.optString("videoSource").takeIf { it.isNotBlank() }
+        val secured = j.optString("securedLink").takeIf { it.isNotBlank() }
+        val chosen = source ?: secured ?: return false
+        val url = if (chosen.startsWith("//")) "https:$chosen" else chosen
+        callback.invoke(newExtractorLink(
+            source = name,
+            name = name,
+            url = url,
+            type = if (url.contains(".m3u8") || url.contains("master.txt")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+        ) {
+            this.referer = "https://anizmplayer.com/"
+            this.quality = Qualities.Unknown.value
+            this.headers = mapOf("Referer" to "https://anizmplayer.com/")
+        })
+        return true
+    }
+}

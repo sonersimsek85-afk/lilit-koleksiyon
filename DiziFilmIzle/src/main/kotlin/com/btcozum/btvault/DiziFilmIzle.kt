@@ -1,0 +1,152 @@
+@file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
+package com.btcozum.btvault
+
+import com.lagradost.cloudstream3.HomePageList
+import com.lagradost.cloudstream3.HomePageResponse
+import com.lagradost.cloudstream3.LoadResponse
+import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.MainPageRequest
+import com.lagradost.cloudstream3.Score
+import com.lagradost.cloudstream3.SearchResponse
+import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.mainPageOf
+import com.lagradost.cloudstream3.newHomePageResponse
+import com.lagradost.cloudstream3.newMovieLoadResponse
+import com.lagradost.cloudstream3.newMovieSearchResponse
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.loadExtractor
+import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.json.JSONObject
+import org.jsoup.nodes.Document
+import java.net.URLEncoder
+
+class DiziFilmIzle : MainAPI() {
+    override var mainUrl = "https://dizifilmizle.to"
+    override var name = "DiziFilmİzle"
+    override val hasMainPage = true
+    override var lang = "tr"
+    override val hasQuickSearch = true
+    override val supportedTypes = setOf(TvType.Movie)
+
+    override val mainPage = mainPageOf(
+        "$mainUrl/" to "Filmler"
+    )
+
+    private val filmRegex = Regex("^(?:https://dizifilmizle\\.to)?(/film/[^/?#]+)")
+
+    private fun parseFilms(doc: Document): List<SearchResponse> {
+        val out = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        doc.select("a[href]").forEach { a ->
+            val raw = a.attr("href")
+            val m = filmRegex.find(raw) ?: return@forEach
+            val path = m.groupValues[1]
+            val href = "$mainUrl$path"
+            if (!seen.add(href)) return@forEach
+            val title = a.attr("title").trim().ifBlank { a.text().trim() }
+                .ifBlank { a.selectFirst("img")?.attr("alt")?.trim().orEmpty() }
+                .takeIf { it.isNotBlank() && it.length < 120 } ?: return@forEach
+            val poster = a.selectFirst("img")?.attr("src")?.takeIf { it.isNotBlank() }
+                ?: a.selectFirst("img")?.attr("data-src")?.takeIf { it.isNotBlank() }
+            out.add(newMovieSearchResponse(title, href, TvType.Movie) {
+                this.posterUrl = poster
+            })
+        }
+        return out
+    }
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
+        val doc = app.get(request.data).document
+        val items = parseFilms(doc)
+        return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> {
+        val enc = URLEncoder.encode(query, "UTF-8")
+        return try {
+            val doc = app.get("$mainUrl/kesfet?q=$enc").document
+            parseFilms(doc)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    override suspend fun quickSearch(query: String): List<SearchResponse> = search(query)
+
+    override suspend fun load(url: String): LoadResponse? {
+        val doc = app.get(url).document
+        val html = doc.html()
+        val title = doc.selectFirst("h1")?.text()?.trim()
+            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" |")?.trim()
+            ?: return null
+        val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+        val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
+            ?: doc.selectFirst("meta[name=description]")?.attr("content")
+        val year = Regex("\\((\\d{4})\\)").find(doc.selectFirst("meta[property=og:description]")?.attr("content").orEmpty())
+            ?.groupValues?.get(1)?.toIntOrNull()
+        val rating = Regex("\"rating\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
+            ?: Regex("\"vote_average\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
+        return newMovieLoadResponse(title, url, TvType.Movie, url) {
+            this.posterUrl = poster
+            this.plot = plot
+            this.year = year
+            this.score = Score.from10(rating)
+        }
+    }
+
+    override suspend fun loadLinks(
+        data: String,
+        isCasting: Boolean,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val html = app.get(data, referer = "$mainUrl/").text
+        val patterns = listOf(
+            Regex("\\\\\"embed_player_url_[12]\\\\\":\\\\\"([^\"\\\\]+)"),
+            Regex("\"embed_player_url_[12]\"\\s*:\\s*\"([^\"]+)\"")
+        )
+        val embed = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
+            ?.replace("\\/", "/")?.takeIf { it.startsWith("http") } ?: return false
+        if (embed.contains("vidmixi")) {
+            return handleVidmixi(embed, callback)
+        }
+        return try {
+            loadExtractor(embed, "$mainUrl/", subtitleCallback, callback)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private suspend fun handleVidmixi(embedUrl: String, callback: (ExtractorLink) -> Unit): Boolean {
+        return try {
+            val html = app.get(embedUrl, referer = "$mainUrl/").text
+            val m = Regex("bePlayer\\('([^']+)',\\s*'([^']+)'\\)").find(html) ?: return false
+            val pass = m.groupValues[1]
+            val payload = JSONObject(m.groupValues[2].replace("\\/", "/"))
+            val decrypted = DiziFilmIzleCrypto.decryptCryptoJsJson(
+                pass, payload.optString("ct"), payload.optString("iv"), payload.optString("s")
+            ) ?: return false
+            val j = JSONObject(decrypted)
+            val video = j.optString("video_location").takeIf { it.isNotBlank() } ?: return false
+            val videoUrl = if (video.startsWith("//")) "https:$video" else video
+            callback.invoke(newExtractorLink(
+                source = name,
+                name = name,
+                url = videoUrl,
+                type = ExtractorLinkType.M3U8
+            ) {
+                this.referer = "https://vidmixi.com/"
+                this.quality = Qualities.Unknown.value
+                this.headers = mapOf("Referer" to "https://vidmixi.com/")
+            })
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+}

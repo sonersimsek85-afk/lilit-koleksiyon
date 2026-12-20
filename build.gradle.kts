@@ -103,7 +103,7 @@ subprojects {
 
         // Network & Scraping
         add("implementation", "com.github.Blatzar:NiceHttp:0.4.18")
-        add("implementation", "com.squareup.okhttp3:okhttp:5.4.0")
+        add("implementation", "com.squareup.okhttp3:okhttp:4.12.0")
         add("implementation", "org.jsoup:jsoup:1.22.2")
 
         // JSON Parsing
@@ -117,7 +117,8 @@ subprojects {
 
         // Utils & Core
         add("implementation", "me.xdrop:fuzzywuzzy:1.4.0")
-        add("implementation", "androidx.core:core-ktx:1.19.0")
+        add("implementation", "androidx.core:core-ktx:1.15.0")
+        add("implementation", "org.jspecify:jspecify:1.0.0")
     }
 }
 
