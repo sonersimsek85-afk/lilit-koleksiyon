@@ -22,6 +22,7 @@ import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -138,7 +139,11 @@ class Diziyo : MainAPI() {
         val doc = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").document
         val iframe = doc.selectFirst("iframe[src*='cdn-storage']")?.attr("src")
             ?: doc.selectFirst("iframe[src*='/e/']")?.attr("src")
-            ?: return false
+        if (iframe == null) {
+            val other = doc.selectFirst("iframe[src]")?.attr("src") ?: return false
+            val fixedOther = if (other.startsWith("//")) "https:$other" else other
+            return try { loadExtractor(fixedOther, "$mainUrl/", subtitleCallback, callback) } catch (_: Exception) { false }
+        }
         val fixed = if (iframe.startsWith("//")) "https:$iframe" else iframe
         val m = Regex("^(https?://[^/]+)/e/([^/]+)/(\\d+)/(\\d+)").find(fixed) ?: return false
         val host = m.groupValues[1]
