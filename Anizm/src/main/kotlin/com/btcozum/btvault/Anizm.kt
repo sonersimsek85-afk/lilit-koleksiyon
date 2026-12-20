@@ -37,7 +37,15 @@ class Anizm : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Son Bölümler"
+        "$mainUrl/" to "Son Bölümler",
+        "$mainUrl/yeniler" to "Yeni Bölümler",
+        "$mainUrl/kategoriler/2" to "Aksiyon",
+        "$mainUrl/kategoriler/4" to "Dram",
+        "$mainUrl/kategoriler/3" to "Komedi",
+        "$mainUrl/kategoriler/8" to "Bilim-Kurgu",
+        "$mainUrl/kategoriler/13" to "Fantastik",
+        "$mainUrl/kategoriler/5" to "Romantizm",
+        "$mainUrl/kategoriler/15" to "Gizem"
     )
 
     private fun parseEpisodes(doc: Document): List<SearchResponse> {
@@ -58,10 +66,33 @@ class Anizm : MainAPI() {
         return out
     }
 
+    private fun parseCatalog(doc: Document): List<SearchResponse> {
+        val out = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        doc.select("article.v3-catalog-card").forEach { card ->
+            val a = card.selectFirst("a[href]") ?: return@forEach
+            val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/')
+            if (href.contains("-bolum-izle") || !href.startsWith("$mainUrl/")) return@forEach
+            if (!seen.add(href)) return@forEach
+            val img = card.selectFirst("img")
+            val title = card.selectFirst("h2 a")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("aria-label").substringBefore(" anime detayları").trim()
+                    .ifBlank { img?.attr("alt")?.removeSuffix(" posteri")?.trim().orEmpty() }
+                .takeIf { it.isNotBlank() } ?: href.substringAfterLast('/')
+            val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val rating = card.selectFirst(".v3-catalog-score")?.text()?.trim()
+            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = poster
+                this.score = Score.from10(rating)
+            })
+        }
+        return out
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList())
         val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
-        val items = parseEpisodes(doc)
+        val items = if (request.data.startsWith("$mainUrl/kategoriler/")) parseCatalog(doc) else parseEpisodes(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
 
@@ -69,27 +100,7 @@ class Anizm : MainAPI() {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
             val doc = app.get("$mainUrl/arama?q=$enc", headers = LILIT_HEADERS).document
-            val out = mutableListOf<SearchResponse>()
-            val seen = mutableSetOf<String>()
-            doc.select("article.v3-catalog-card a[href]").forEach { a ->
-                val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/')
-                if (href.contains("-bolum-izle") || !href.startsWith("$mainUrl/")) return@forEach
-                if (!seen.add(href)) return@forEach
-                val img = a.selectFirst("img")
-                val title = a.attr("aria-label").substringBefore(" anime detayları").trim()
-                    .ifBlank { img?.attr("alt")?.removeSuffix(" posteri")?.trim().orEmpty() }
-                    .ifBlank { a.text().trim() }
-                    .takeIf { it.isNotBlank() } ?: href.substringAfterLast('/')
-                val scope = a.closest("article") ?: a
-                val poster = img?.attr("src")?.takeIf { it.isNotBlank() }
-                    ?: scope.selectFirst("img")?.attr("src")?.takeIf { it.isNotBlank() }
-                val rating = scope.selectFirst(".v3-catalog-score")?.text()?.trim()
-                out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
-                    this.posterUrl = poster
-                    this.score = Score.from10(rating)
-                })
-            }
-            out
+            parseCatalog(doc)
         } catch (_: Exception) {
             emptyList()
         }

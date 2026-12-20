@@ -33,7 +33,16 @@ class Animexe : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Animeler"
+        "$mainUrl/" to "Popüler Animeler",
+        "$mainUrl/anime-filmleri" to "Anime Filmleri",
+        "$mainUrl/genre/aksiyon" to "Aksiyon",
+        "$mainUrl/genre/bilim-kurgu" to "Bilim Kurgu",
+        "$mainUrl/genre/fantezi" to "Fantastik",
+        "$mainUrl/genre/komedi" to "Komedi",
+        "$mainUrl/genre/drama" to "Dram",
+        "$mainUrl/genre/romantizm" to "Romantizm",
+        "$mainUrl/genre/gizem" to "Gizem",
+        "$mainUrl/genre/gerilim" to "Gerilim"
     )
 
     private fun parseAnime(doc: Document): List<SearchResponse> {
@@ -45,11 +54,19 @@ class Animexe : MainAPI() {
             val m = Regex("^https://animexe\\.com/anime/([^/]+)/?$").find(path) ?: return@forEach
             val href = "$mainUrl/anime/${m.groupValues[1]}"
             if (!seen.add(href)) return@forEach
-            val img = a.selectFirst("img")
-            val title = a.text().trim().ifBlank { img?.attr("alt")?.trim().orEmpty() }.takeIf { it.isNotBlank() } ?: m.groupValues[1]
+            val card: org.jsoup.nodes.Element = if (a.hasClass("a-card")) a else (a.closest(".a-card") ?: a)
+            val img = card.selectFirst("img")
+            val title = card.selectFirst(".a-title")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("title").trim().takeIf { it.isNotBlank() }
+                ?: a.text().trim().takeIf { it.isNotBlank() } ?: m.groupValues[1]
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val rating = card.selectFirst(".a-rating")?.text()?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
+            val year = card.selectFirst(".a-meta")?.text()?.let { Regex("(19|20)\\d{2}").find(it)?.value?.toIntOrNull() }
             out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = poster
+                this.year = year
+                this.score = Score.from10(rating)
             })
         }
         return out

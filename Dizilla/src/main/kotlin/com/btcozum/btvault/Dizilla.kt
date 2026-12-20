@@ -18,6 +18,7 @@ import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import org.json.JSONArray
 import org.jsoup.nodes.Document
 import java.net.URLEncoder
 
@@ -30,7 +31,11 @@ class Dizilla : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Diziler"
+        "$mainUrl/" to "Diziler",
+        "$mainUrl/#trending" to "En Çok İzlenenler",
+        "$mainUrl/#new_releases" to "Yeni Diziler",
+        "$mainUrl/#top_rated" to "En Yüksek Puanlılar",
+        "$mainUrl/imdb-top-100" to "IMDb Top 100"
     )
 
     private val seriesRegex = Regex("(/dizi/[a-z0-9-]+)")
@@ -55,9 +60,67 @@ class Dizilla : MainAPI() {
         return out
     }
 
+    private fun decodeRows(html: String, key: String): List<SearchResponse> {
+        val raw = html.replace("\\\"", "\"").replace("\\\\", "\\")
+        val ki = raw.indexOf("\"key\":\"$key\"")
+        if (ki < 0) return emptyList()
+        val ii = raw.indexOf("\"items\":[", ki)
+        if (ii < 0) return emptyList()
+        val start = ii + 9
+        var depth = 1
+        var i = start
+        var inStr = false
+        var esc = false
+        while (i < raw.length && depth > 0) {
+            val c = raw[i]
+            if (inStr) {
+                if (esc) esc = false
+                else if (c == '\\') esc = true
+                else if (c == '"') inStr = false
+            } else {
+                if (c == '"') inStr = true
+                else if (c == '[') depth++
+                else if (c == ']') depth--
+            }
+            i++
+        }
+        if (depth != 0) return emptyList()
+        val arr = try { JSONArray(raw.substring(start, i - 1)) } catch (_: Exception) { return emptyList() }
+        val out = mutableListOf<SearchResponse>()
+        for (j in 0 until arr.length()) {
+            val o = arr.optJSONObject(j) ?: continue
+            val hrefRaw = o.optString("href").takeIf { it.isNotBlank() } ?: continue
+            val href = if (hrefRaw.startsWith("http")) hrefRaw else "$mainUrl$hrefRaw"
+            val title = o.optString("title").takeIf { it.isNotBlank() } ?: continue
+            val poster = o.optString("poster").ifBlank { o.optString("cover") }.takeIf { it.isNotBlank() }
+            val scoreVal = if (o.has("imdb") && !o.isNull("imdb")) o.optDouble("imdb", 0.0) else o.optDouble("score", 0.0)
+            val score = if (scoreVal > 0.0) scoreVal.toString() else null
+            val year = o.optInt("year", 0).takeIf { it > 0 }
+            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = poster
+                this.year = year
+                this.score = Score.from10(score)
+            })
+        }
+        return out.distinctBy { it.url }
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
-        val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+        val data = request.data
+        val key = when {
+            data.contains("#trending") -> "trending"
+            data.contains("#new_releases") -> "new_releases"
+            data.contains("#top_rated") -> "top_rated"
+            data.endsWith("/imdb-top-100") -> "imdb"
+            else -> null
+        }
+        if (key != null) {
+            val url = if (data.endsWith("/imdb-top-100")) data else "$mainUrl/"
+            val html = try { app.get(url, headers = LILIT_HEADERS).text } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+            return newHomePageResponse(list = HomePageList(request.name, decodeRows(html, key)), hasNext = false)
+        }
+        val doc = try { app.get(data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseSeries(doc).take(60)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }

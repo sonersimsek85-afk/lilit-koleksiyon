@@ -50,17 +50,27 @@ class Diziyo : MainAPI() {
             val href = a.attr("href").substringBefore("?").substringBefore("#")
             val m = contentRegex.matchEntire(href) ?: return@forEach
             val isMovie = m.groupValues[1] == "film"
+            val scope: Element = a.closest(".single-item, .episode-box, .list-series-main, article, li") ?: a.parent() ?: a
             val title = a.text().trim().ifBlank {
                 a.selectFirst("img")?.attr("alt")?.trim().orEmpty()
+            }.ifBlank {
+                scope.selectFirst(".categorytitle a, .title a, h2 a, h3 a")?.text()?.trim().orEmpty()
             }.takeIf { it.isNotBlank() } ?: return@forEach
-            val scope: Element = a.closest(".episode-box, .list-series-main, article") ?: a.parent() ?: a
             val img = a.selectFirst("img") ?: scope.selectFirst("img")
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() }
                 ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val rating = Regex("IMDb\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)").find(scope.selectFirst(".imdbp")?.text().orEmpty() ?: "")
+                ?.groupValues?.get(1)?.replace(",", ".")
             val result: SearchResponse = if (isMovie) {
-                newMovieSearchResponse(title, href, TvType.Movie) { this.posterUrl = poster }
+                newMovieSearchResponse(title, href, TvType.Movie) {
+                    this.posterUrl = poster
+                    this.score = Score.from10(rating)
+                }
             } else {
-                newTvSeriesSearchResponse(title, href, TvType.TvSeries) { this.posterUrl = poster }
+                newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                    this.posterUrl = poster
+                    this.score = Score.from10(rating)
+                }
             }
             out.add(result)
         }

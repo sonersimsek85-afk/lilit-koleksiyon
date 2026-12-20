@@ -24,6 +24,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 class Filmmodu : MainAPI() {
@@ -35,7 +36,17 @@ class Filmmodu : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Filmler"
+        "$mainUrl/" to "Filmler",
+        "$mainUrl/populer-filmler" to "Popüler Filmler",
+        "$mainUrl/trend-filmler" to "Trend Filmler",
+        "$mainUrl/imdb-puani-yuksek-filmler" to "IMDb En Yüksek 100",
+        "$mainUrl/filmizle/turkce-dublaj-filmler-izle" to "Türkçe Dublaj",
+        "$mainUrl/filmizle/turkce-altyazili-filmler-izle" to "Türkçe Altyazılı",
+        "$mainUrl/yabanci-filmler-izle-hd" to "Yabancı Filmler",
+        "$mainUrl/filmizle/aksiyon-filmleri-izle" to "Aksiyon",
+        "$mainUrl/filmizle/dram-filmleri-izle" to "Dram",
+        "$mainUrl/filmizle/bilim-kurgu-filmleri-izle" to "Bilim Kurgu",
+        "$mainUrl/filmizle/korku-filmleri-izle" to "Korku"
     )
 
     private fun Element.toResult(): SearchResponse? {
@@ -55,12 +66,36 @@ class Filmmodu : MainAPI() {
         }
     }
 
+    private fun parseAltItems(doc: Document): List<SearchResponse> {
+        return doc.select("li.tr-oge, li.im-oge").mapNotNull { li ->
+            val href = li.selectFirst("h3 a[href]")?.attr("href")?.takeIf { it.isNotBlank() }
+                ?: li.selectFirst("a.tr-afis[href]")?.attr("href")?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val title = li.selectFirst("h3 a")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: li.selectFirst("a.tr-afis")?.attr("title")?.substringBefore(" izle")?.trim()?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val img = li.selectFirst("img")
+            val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val rawScore = li.selectFirst(".im-puan b")?.text()?.trim()
+                ?: li.selectFirst(".tr-chip.imdb")?.text()?.trim()
+            val score = rawScore?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1) }
+            val year = li.select(".tr-chip").map { it.text().trim() }.firstOrNull { Regex("^(19|20)\\d{2}$").matches(it) }?.toIntOrNull()
+            newMovieSearchResponse(title, href, TvType.Movie) {
+                this.posterUrl = poster
+                this.year = year
+                this.score = Score.from10(score?.replace(",", "."))
+            }
+        }
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) {
             return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
         }
-        val doc = app.get(request.data, headers = LILIT_HEADERS).document
-        val items = doc.select("article.movie_box").mapNotNull { it.toResult() }.distinctBy { it.url }
+        val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) {
+            return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
+        }
+        val items = (doc.select("article.movie_box").mapNotNull { it.toResult() } + parseAltItems(doc)).distinctBy { it.url }
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
 

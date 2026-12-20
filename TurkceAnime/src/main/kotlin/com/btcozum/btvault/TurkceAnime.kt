@@ -34,7 +34,17 @@ class TurkceAnime : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Animeler"
+        "$mainUrl/" to "Animeler",
+        "$mainUrl/son-eklenenler/" to "Son Eklenenler",
+        "$mainUrl/devam-edenler/" to "Devam Edenler",
+        "$mainUrl/anime/?sirala=puan" to "En Popüler",
+        "$mainUrl/turkce-dublaj/" to "Türkçe Dublaj",
+        "$mainUrl/tur/aksiyon/" to "Aksiyon",
+        "$mainUrl/tur/fantastik/" to "Fantastik",
+        "$mainUrl/tur/komedi/" to "Komedi",
+        "$mainUrl/tur/dram/" to "Dram",
+        "$mainUrl/tur/romantik/" to "Romantik",
+        "$mainUrl/tur/bilim-kurgu/" to "Bilim Kurgu"
     )
 
     private fun parseAnime(doc: Document): List<SearchResponse> {
@@ -50,7 +60,9 @@ class TurkceAnime : MainAPI() {
             val href = "$mainUrl${path.trimEnd('/')}/"
             if (!seen.add(href)) return@forEach
             val img = a.selectFirst("img")
-            val title = a.text().trim().ifBlank { img?.attr("alt")?.trim().orEmpty() }.takeIf { it.isNotBlank() } ?: return@forEach
+            val title = a.selectFirst(".tile-title")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.text().trim().takeIf { it.isNotBlank() } ?: return@forEach
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = poster
@@ -60,10 +72,12 @@ class TurkceAnime : MainAPI() {
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = if (page <= 1) request.data else "$mainUrl/?page=$page"
+        val data = request.data
+        if (page > 1 && data.contains("?")) return newHomePageResponse(list = HomePageList(request.name, emptyList()), hasNext = false)
+        val url = if (page <= 1) data else data.trimEnd('/') + "/page/$page/"
         val doc = try { app.get(url, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseAnime(doc)
-        return newHomePageResponse(list = HomePageList(request.name, items), hasNext = page < 5 && items.isNotEmpty())
+        return newHomePageResponse(list = HomePageList(request.name, items), hasNext = page < 5 && items.isNotEmpty() && !data.contains("?"))
     }
 
     override suspend fun search(query: String): List<SearchResponse> {

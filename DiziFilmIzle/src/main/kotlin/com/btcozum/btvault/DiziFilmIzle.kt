@@ -33,7 +33,11 @@ class DiziFilmIzle : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Filmler"
+        "$mainUrl/" to "Filmler",
+        "$mainUrl/turkce-dublaj-filmler" to "Türkçe Dublaj",
+        "$mainUrl/turkce-altyazili-filmler" to "Türkçe Altyazılı",
+        "$mainUrl/ulke/turkiye-hd" to "Yerli Filmler",
+        "$mainUrl/kesfet" to "Keşfet"
     )
 
     private val filmRegex = Regex("^(?:https://dizifilmizle\\.to)?(/film/[^/?#]+)")
@@ -47,11 +51,20 @@ class DiziFilmIzle : MainAPI() {
             val path = m.groupValues[1]
             val href = "$mainUrl$path"
             if (!seen.add(href)) return@forEach
-            val title = a.attr("title").trim().ifBlank { a.text().trim() }
+            val title = a.attr("title").trim().ifBlank { a.attr("aria-label").trim() }.ifBlank { a.text().trim() }
                 .ifBlank { a.selectFirst("img")?.attr("alt")?.trim().orEmpty() }
                 .takeIf { it.isNotBlank() && it.length < 120 } ?: return@forEach
-            val poster = a.selectFirst("img")?.attr("src")?.takeIf { it.isNotBlank() }
-                ?: a.selectFirst("img")?.attr("data-src")?.takeIf { it.isNotBlank() }
+            var img = a.selectFirst("img")
+            var par = a.parent()
+            var depth = 0
+            while (img == null && par != null && depth < 5) {
+                img = par.selectFirst("img")
+                par = par.parent()
+                depth++
+            }
+            val rawPoster = img?.attr("src")?.takeIf { it.isNotBlank() }
+                ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val poster = rawPoster?.replace(Regex("\\.avif(\\?.*)?$"), ".jpg")
             out.add(newMovieSearchResponse(title, href, TvType.Movie) {
                 this.posterUrl = poster
             })
@@ -85,6 +98,7 @@ class DiziFilmIzle : MainAPI() {
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" |")?.trim()
             ?: return null
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+            ?.replace(Regex("\\.avif(\\?.*)?$"), ".jpg")
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
             ?: doc.selectFirst("meta[name=description]")?.attr("content")
         val year = Regex("\\((\\d{4})\\)").find(doc.selectFirst("meta[property=og:description]")?.attr("content").orEmpty())

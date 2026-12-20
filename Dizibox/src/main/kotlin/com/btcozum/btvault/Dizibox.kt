@@ -41,7 +41,15 @@ class Dizibox : MainAPI() {
     private var seriesCache: List<SeriesItem>? = null
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Tüm Diziler"
+        "$mainUrl/#all" to "Tüm Diziler",
+        "$mainUrl/#top" to "En Yüksek Puanlılar",
+        "$mainUrl/#imdb8" to "IMDb 8+",
+        "$mainUrl/#imdb7" to "IMDb 7+",
+        "$mainUrl/#imdb6" to "IMDb 6+",
+        "$mainUrl/#ae" to "A – E",
+        "$mainUrl/#fk" to "F – K",
+        "$mainUrl/#lr" to "L – R",
+        "$mainUrl/#sz" to "S – Z"
     )
 
     private suspend fun getSeries(): List<SeriesItem> {
@@ -52,8 +60,9 @@ class Dizibox : MainAPI() {
                 val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val title = a.text().trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val img = a.selectFirst("img")
-                val poster = img?.attr("data-src")?.takeIf { it.isNotBlank() }
+                val rawPoster = img?.attr("data-src")?.takeIf { it.isNotBlank() }
                     ?: img?.attr("src")?.takeIf { it.isNotBlank() }
+                val poster = rawPoster?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1")
                 val score = a.parent()?.selectFirst("span.label")?.text()?.trim()
                 SeriesItem(href, title, poster, score)
             }
@@ -65,12 +74,26 @@ class Dizibox : MainAPI() {
     private fun SeriesItem.toResult(): SearchResponse {
         return newTvSeriesSearchResponse(title, url, TvType.TvSeries) {
             this.posterUrl = poster
+            this.posterHeaders = LILIT_HEADERS
             this.score = Score.from10(rating)
         }
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val all = getSeries()
+        val base = getSeries()
+        val key = request.data.substringAfter("#", "all")
+        val rated = { min: Double -> base.filter { (it.rating?.replace(",", ".")?.toDoubleOrNull() ?: 0.0) >= min } }
+        val all: List<SeriesItem> = when (key) {
+            "top" -> base.filter { !it.rating.isNullOrBlank() }.sortedByDescending { it.rating?.replace(",", ".")?.toDoubleOrNull() ?: 0.0 }
+            "imdb8" -> rated(8.0)
+            "imdb7" -> rated(7.0)
+            "imdb6" -> rated(6.0)
+            "ae" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'A'..'E' }
+            "fk" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'F'..'K' }
+            "lr" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'L'..'R' }
+            "sz" -> base.filter { it.title.firstOrNull()?.uppercaseChar() in 'S'..'Z' }
+            else -> base
+        }
         val perPage = 30
         val start = (page - 1) * perPage
         val slice = if (start >= all.size) emptyList() else all.subList(start, minOf(start + perPage, all.size))
@@ -147,6 +170,7 @@ class Dizibox : MainAPI() {
         val uniqueEpisodes = episodes.distinctBy { it.data }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
         return newTvSeriesLoadResponse(title, url, TvType.TvSeries, uniqueEpisodes) {
             this.posterUrl = poster
+            this.posterHeaders = LILIT_HEADERS
             this.year = year
             this.plot = plot
             this.score = Score.from10(score)

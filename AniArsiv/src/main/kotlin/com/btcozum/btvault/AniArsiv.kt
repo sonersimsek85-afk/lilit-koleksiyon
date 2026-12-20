@@ -33,7 +33,20 @@ class AniArsiv : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/api/animes?sort=default" to "Animeler"
+        "$mainUrl/api/animes?sort=default" to "Tüm Animeler",
+        "$mainUrl/api/animes?sirala=puan_desc" to "En Yüksek Puanlılar",
+        "$mainUrl/api/animes?tur=Aksiyon&sirala=puan_desc" to "Aksiyon",
+        "$mainUrl/api/animes?tur=Komedi&sirala=puan_desc" to "Komedi",
+        "$mainUrl/api/animes?tur=Fantastik&sirala=puan_desc" to "Fantastik",
+        "$mainUrl/api/animes?tur=Dram&sirala=puan_desc" to "Dram",
+        "$mainUrl/api/animes?tur=Romantizm&sirala=puan_desc" to "Romantizm",
+        "$mainUrl/api/animes?tur=Macera&sirala=puan_desc" to "Macera",
+        "$mainUrl/api/animes?tur=Bilim%20Kurgu&sirala=puan_desc" to "Bilim Kurgu",
+        "$mainUrl/api/animes?tur=Do%C4%9Fa%C3%BCst%C3%BC%20G%C3%BC%C3%A7ler&sirala=puan_desc" to "Doğaüstü Güçler",
+        "$mainUrl/api/animes?tur=Shounen&sirala=puan_desc" to "Shounen",
+        "$mainUrl/api/animes?tur=Okul&sirala=puan_desc" to "Okul",
+        "$mainUrl/api/animes?tur=Gizem&sirala=puan_desc" to "Gizem",
+        "$mainUrl/api/animes?tur=Korku&sirala=puan_desc" to "Korku"
     )
 
     private fun itemToResult(o: JSONObject): SearchResponse? {

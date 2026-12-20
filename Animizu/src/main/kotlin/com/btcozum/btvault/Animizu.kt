@@ -15,6 +15,8 @@ import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
+import com.lagradost.cloudstream3.newMovieLoadResponse
+import com.lagradost.cloudstream3.newMovieSearchResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
@@ -35,8 +37,57 @@ class Animizu : MainAPI() {
     override val supportedTypes = setOf(TvType.TvSeries)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/" to "Animeler"
+        "$mainUrl/" to "Animeler",
+        "$mainUrl/tum-bolumler/" to "Son Bölümler"
     )
+
+    private val episodeUrlRegex = Regex("^https://animizu\\.com/[a-z0-9-]+-\\d+-sezon-\\d+-bolum/?$")
+
+    private fun parseCategoryBoxes(doc: Document): List<SearchResponse> {
+        val out = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        doc.select(".episode-box").forEach { box ->
+            val a = box.selectFirst("a[href*='/category/']") ?: return@forEach
+            val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/') + "/"
+            if (!catRegex.matches(href)) return@forEach
+            if (!seen.add(href)) return@forEach
+            val img = box.selectFirst("img")
+            val title = img?.attr("title")?.trim()?.takeIf { it.isNotBlank() }
+                ?: box.selectFirst(".serie-name a")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("title").trim().takeIf { it.isNotBlank() }
+                ?: a.text().trim().takeIf { it.isNotBlank() } ?: return@forEach
+            val poster = img?.attr("src")?.takeIf { it.isNotBlank() && !it.contains("lazy.png") }
+                ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val rating = Regex("IMDb\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)").find(box.selectFirst(".episode-date")?.text().orEmpty())
+                ?.groupValues?.get(1)?.replace(",", ".")
+            out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = poster
+                this.score = Score.from10(rating)
+            })
+        }
+        if (out.isNotEmpty()) return out
+        return parseCategories(doc)
+    }
+
+    private fun parseEpisodeBoxes(doc: Document): List<SearchResponse> {
+        val out = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        doc.select(".episode-box").forEach { box ->
+            val a = box.selectFirst("a[href]") ?: return@forEach
+            val href = a.attr("href").substringBefore("?").substringBefore("#").trimEnd('/') + "/"
+            if (!episodeUrlRegex.matches(href)) return@forEach
+            if (!seen.add(href)) return@forEach
+            val img = box.selectFirst("img")
+            val title = img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("title")?.trim()?.takeIf { it.isNotBlank() }
+                ?: box.selectFirst(".serie-name a")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: return@forEach
+            val poster = img?.attr("data-src")?.takeIf { it.isNotBlank() && !it.contains("lazy.png") }
+                ?: img?.attr("src")?.takeIf { it.isNotBlank() && !it.contains("lazy.png") }
+            out.add(newMovieSearchResponse(title, href, TvType.Movie) { this.posterUrl = poster })
+        }
+        return out
+    }
 
     private val catRegex = Regex("^https://animizu\\.com/category/([^/]+)/?$")
 
@@ -56,7 +107,7 @@ class Animizu : MainAPI() {
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList())
         val doc = try { app.get(request.data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
-        val items = parseCategories(doc)
+        val items = if (request.data.contains("tum-bolumler")) parseEpisodeBoxes(doc) else parseCategoryBoxes(doc)
         return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
     }
 
@@ -74,6 +125,20 @@ class Animizu : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val doc = app.get(url, headers = LILIT_HEADERS).document
+        if (episodeUrlRegex.matches(url)) {
+            val epTitle = doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" |")?.trim()?.takeIf { it.isNotBlank() }
+                ?: doc.selectFirst("h1")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: doc.title().substringBefore(" |").trim().takeIf { it.isNotBlank() } ?: return null
+            val epPoster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+                ?: doc.selectFirst(".poster img")?.attr("data-src")?.takeIf { it.isNotBlank() }
+                ?: doc.selectFirst(".poster img")?.attr("src")?.takeIf { it.isNotBlank() }
+            val epPlot = doc.selectFirst("meta[name=description]")?.attr("content")
+                ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
+            return newMovieLoadResponse(epTitle, url, TvType.Movie, url) {
+                this.posterUrl = epPoster
+                this.plot = epPlot
+            }
+        }
         val title = doc.title().substringBefore(" |").trim().ifBlank {
             doc.selectFirst("h1")?.text()?.trim().orEmpty()
         }.takeIf { it.isNotBlank() } ?: return null
