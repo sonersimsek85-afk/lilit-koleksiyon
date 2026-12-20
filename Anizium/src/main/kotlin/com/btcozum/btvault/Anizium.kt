@@ -44,7 +44,7 @@ class Anizium : MainAPI() {
         "special:Popüler" to "Popüler",
         "special:Öne Çıkanlar" to "Öne Çıkanlar",
         "catalog:series" to "Tüm Animeler",
-        "catalog:movie" to "Tüm Anime Filmler",
+        "catalog:movie" to "Tüm Anime Filmleri",
         "special:Anime Filmler" to "Anime Filmler",
         "special:Anizium'da Yeni İçerikler" to "Yeni İçerikler",
         "special:Türkçe Dublaj" to "Türkçe Dublaj",
