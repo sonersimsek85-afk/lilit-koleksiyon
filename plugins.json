@@ -228,14 +228,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Diziyo.cs3",
         "status": 1,
-        "version": 6,
+        "version": 7,
         "name": "Diziyo",
         "internalName": "Diziyo",
         "authors": [
             "BTcozum"
         ],
         "description": "Diziyo - Yabanci dizi ve film izle",
-        "fileSize": 17866,
+        "fileSize": 18254,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -244,7 +244,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=diziyo.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-443bf981e0623772dd9fd53817eb807c8d58f9638ba6415142dc7c8061286096"
+        "fileHash": "sha256-5fa6fea32ece163e600ca9a1f1e245734d7efdf73a89edefe9aa3bf8f0ad3802"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Filmmodu.cs3",
