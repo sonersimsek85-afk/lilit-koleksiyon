@@ -144,7 +144,7 @@ class Animizu : MainAPI() {
         ) {
             this.referer = "https://anizmplayer.com/"
             this.quality = Qualities.Unknown.value
-            this.headers = mapOf("Referer" to "https://anizmplayer.com/")
+            this.headers = mapOf("Referer" to "https://anizmplayer.com/", "User-Agent" to LILIT_UA)
         })
         return true
     }

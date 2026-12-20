@@ -207,7 +207,7 @@ class Filmmodu : MainAPI() {
             ) {
                 this.referer = "https://vidmixi.com/"
                 this.quality = Qualities.Unknown.value
-                this.headers = mapOf("Referer" to "https://vidmixi.com/")
+                this.headers = mapOf("Referer" to "https://vidmixi.com/", "User-Agent" to LILIT_UA)
             })
             true
         } catch (_: Exception) {

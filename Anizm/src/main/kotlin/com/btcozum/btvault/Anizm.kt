@@ -22,6 +22,7 @@ import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.json.JSONObject
 import org.jsoup.nodes.Document
@@ -163,7 +164,7 @@ class Anizm : MainAPI() {
         ) {
             this.referer = "https://anizmplayer.com/"
             this.quality = Qualities.Unknown.value
-            this.headers = mapOf("Referer" to "https://anizmplayer.com/")
+            this.headers = mapOf("Referer" to "https://anizmplayer.com/", "User-Agent" to LILIT_UA)
         })
         return true
     }
@@ -192,7 +193,7 @@ class Anizm : MainAPI() {
             ) {
                 this.referer = "https://anizmplayer.com/"
                 this.quality = Qualities.Unknown.value
-                this.headers = mapOf("Referer" to "https://anizmplayer.com/")
+                this.headers = mapOf("Referer" to "https://anizmplayer.com/", "User-Agent" to LILIT_UA)
             })
             return true
         }
@@ -213,7 +214,9 @@ class Anizm : MainAPI() {
                 app.get(endpoint, headers = LILIT_HEADERS + (mapOf("X-Requested-With" to "XMLHttpRequest")), referer = data).text
             } catch (_: Exception) { continue }
             val videos = try { JSONObject(jsonText).optJSONArray("videos") } catch (_: Exception) { null } ?: continue
-            for (i in 0 until minOf(videos.length(), 12)) {
+            val count = minOf(videos.length(), 16)
+            // 1. tur: AnizmPlayer disindaki kaynaklar (Vidmoly, OK.ru, Voe vb.)
+            for (i in 0 until count) {
                 val v = videos.optJSONObject(i) ?: continue
                 val id = v.optInt("id", 0).takeIf { it > 0 } ?: continue
                 val label = v.optString("name").ifBlank { "Kaynak" }
@@ -222,24 +225,43 @@ class Anizm : MainAPI() {
                 } catch (_: Exception) { continue }
                 val playerText = playerResp.text
                 val finalUrl = playerResp.url
-                if (finalUrl.contains("anizmplayer.com/video/") || playerText.contains("anizmplayer") || playerText.contains("FirePlayer") || playerText.contains("fireload")) {
-                    val hashFromUrl = Regex("anizmplayer\\.com/video/([a-fA-F0-9]{32})").find(finalUrl)?.groupValues?.get(1)
-                    if (hashFromUrl != null) {
-                        if (resolveAnizmHash(hashFromUrl, callback)) return true
-                    } else if (resolveAnizmPlayer(playerText, callback)) return true
+                if (finalUrl.contains("anizmplayer.com/video/") || playerText.contains("anizmplayer") || playerText.contains("FirePlayer") || playerText.contains("fireload")) continue
+                var got = false
+                try {
+                    loadExtractor(finalUrl, "$mainUrl/", subtitleCallback) { link ->
+                        got = true
+                        callback.invoke(link)
+                    }
+                } catch (_: Exception) {
                 }
+                if (got) return true
                 val norm = playerText.replace("\\/", "/")
                 val m3u8 = Regex("https?://[^\"'\\s<>\\\\]+\\.m3u8[^\"'\\s<>\\\\]*").find(norm)?.value
                 if (!m3u8.isNullOrBlank()) {
                     callback.invoke(newExtractorLink(
                         source = name, name = "$name - $label", url = m3u8, type = ExtractorLinkType.M3U8
                     ) {
-                        this.referer = "https://vidmoly.biz/"
+                        this.referer = finalUrl
                         this.quality = Qualities.Unknown.value
-                        this.headers = mapOf("Referer" to "https://vidmoly.biz/")
+                        this.headers = mapOf("Referer" to finalUrl, "User-Agent" to LILIT_UA)
                     })
                     return true
                 }
+            }
+            // 2. tur: AnizmPlayer kaynaklari
+            for (i in 0 until count) {
+                val v = videos.optJSONObject(i) ?: continue
+                val id = v.optInt("id", 0).takeIf { it > 0 } ?: continue
+                val playerResp = try {
+                    app.get("$mainUrl/player/$id", referer = data, headers = LILIT_HEADERS + (mapOf("Referer" to data)))
+                } catch (_: Exception) { continue }
+                val playerText = playerResp.text
+                val finalUrl = playerResp.url
+                if (!(finalUrl.contains("anizmplayer.com/video/") || playerText.contains("anizmplayer") || playerText.contains("FirePlayer") || playerText.contains("fireload"))) continue
+                val hashFromUrl = Regex("anizmplayer\\.com/video/([a-fA-F0-9]{32})").find(finalUrl)?.groupValues?.get(1)
+                if (hashFromUrl != null) {
+                    if (resolveAnizmHash(hashFromUrl, callback)) return true
+                } else if (resolveAnizmPlayer(playerText, callback)) return true
             }
         }
         return false

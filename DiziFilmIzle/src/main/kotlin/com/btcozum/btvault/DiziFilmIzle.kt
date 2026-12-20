@@ -106,20 +106,38 @@ class DiziFilmIzle : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val html = app.get(data, headers = LILIT_HEADERS, referer = "$mainUrl/").text
+        val raw = html.replace("\\/", "/").replace("\\\"", "\"")
+        val embeds = linkedSetOf<String>()
         val patterns = listOf(
             Regex("\\\\\"embed_player_url_[12]\\\\\":\\\\\"([^\"\\\\]+)"),
             Regex("\"embed_player_url_[12]\"\\s*:\\s*\"([^\"]+)\"")
         )
-        val embed = patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
-            ?.replace("\\/", "/")?.takeIf { it.startsWith("http") } ?: return false
-        if (embed.contains("vidmixi")) {
-            return handleVidmixi(embed, callback)
+        patterns.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) }
+            ?.replace("\\/", "/")?.takeIf { it.startsWith("http") }?.let { embeds.add(it) }
+        // Yeni sablon: film verisindeki "parts" dizisinde embed adresi url alaninda gelir.
+        Regex("\"parts\"\\s*:\\s*\\[(.*?)]", RegexOption.DOT_MATCHES_ALL).find(raw)?.groupValues?.get(1)?.let { parts ->
+            Regex("\"url\"\\s*:\\s*\"(https?://[^\"]+)\"").findAll(parts).forEach { m ->
+                val u = m.groupValues[1].replace("\\/", "/")
+                if (u.startsWith("http")) embeds.add(u)
+            }
         }
-        return try {
-            loadExtractor(embed, "$mainUrl/", subtitleCallback, callback)
-        } catch (_: Exception) {
-            false
+        val known = embeds.toList()
+        Regex("https?://vidmixi\\.com/embed/[A-Za-z0-9]+").findAll(raw).forEach { m ->
+            if (!m.value.contains("\\\\")) embeds.add(m.value)
         }
+        if (embeds.isEmpty()) return false
+        var found = false
+        for (embed in embeds.take(6)) {
+            if (embed.contains("vidmixi")) {
+                if (handleVidmixi(embed, callback)) found = true
+            } else {
+                try {
+                    if (loadExtractor(embed, "$mainUrl/", subtitleCallback, callback)) found = true
+                } catch (_: Exception) {
+                }
+            }
+        }
+        return found
     }
 
     private suspend fun handleVidmixi(embedUrl: String, callback: (ExtractorLink) -> Unit): Boolean {
@@ -142,7 +160,7 @@ class DiziFilmIzle : MainAPI() {
             ) {
                 this.referer = "https://vidmixi.com/"
                 this.quality = Qualities.Unknown.value
-                this.headers = mapOf("Referer" to "https://vidmixi.com/")
+                this.headers = mapOf("Referer" to "https://vidmixi.com/", "User-Agent" to LILIT_UA)
             })
             true
         } catch (_: Exception) {

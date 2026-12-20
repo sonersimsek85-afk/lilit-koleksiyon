@@ -139,7 +139,7 @@ class AniArsiv : MainAPI() {
                 ) {
                     this.referer = "https://tau-video.xyz/"
                     this.quality = getQualityFromName(label)
-                    this.headers = mapOf("Referer" to "https://tau-video.xyz/")
+                    this.headers = mapOf("Referer" to "https://tau-video.xyz/", "User-Agent" to LILIT_UA)
                 })
                 found = true
             }
@@ -170,11 +170,29 @@ class AniArsiv : MainAPI() {
                 type = if (fixed.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
             ) {
                 this.referer = "https://anizmplayer.com/"
-                this.headers = mapOf("Referer" to "https://anizmplayer.com/")
+                this.headers = mapOf("Referer" to "https://anizmplayer.com/", "User-Agent" to LILIT_UA)
             })
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private suspend fun resolveLink(url: String, callback: (ExtractorLink) -> Unit): Boolean {
+        return when {
+            url.contains("tau-video.xyz/embed/") -> resolveTau(url, callback)
+            url.contains("anizmplayer.com/video/") -> resolveAnizm(url, callback)
+            url.endsWith(".mp4") || url.contains(".m3u8") -> {
+                callback.invoke(newExtractorLink(
+                    source = name, name = name, url = url,
+                    type = if (url.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+                ) {
+                    this.referer = "$mainUrl/"
+                    this.headers = mapOf("Referer" to "$mainUrl/", "User-Agent" to LILIT_UA)
+                })
+                true
+            }
+            else -> false
         }
     }
 
@@ -184,29 +202,31 @@ class AniArsiv : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val epSlug = if (data.startsWith("http")) Regex("/bolum/([^/?#]+)").find(data)?.groupValues?.get(1) ?: data else data
+        val epSlug = if (data.startsWith("http")) {
+            Regex("/bolum/([^/?#]+)").find(data)?.groupValues?.get(1)
+                ?: data.substringBefore("?").substringBefore("#").trimEnd('/').substringAfterLast('/')
+        } else data
         val root = try { JSONObject(app.get("$mainUrl/api/bolum/$epSlug", headers = LILIT_HEADERS).text) } catch (_: Exception) { return false }
         val links = root.optJSONArray("links") ?: return false
-        var found = false
+        var found = 0
+        // 1. tur: AnizmPlayer disi kaynaklar (TauVideo, dogrudan mp4/m3u8)
         for (i in 0 until links.length()) {
+            if (found >= 3) break
             val l = links.optJSONObject(i) ?: continue
             val url = l.optString("url").takeIf { it.isNotBlank() } ?: continue
-            if (url.contains("tau-video.xyz/embed/")) {
-                if (resolveTau(url, callback)) found = true
-            } else if (url.contains("anizmplayer.com/video/")) {
-                if (resolveAnizm(url, callback)) found = true
-            } else if (url.endsWith(".mp4") || url.contains(".m3u8")) {
-                callback.invoke(newExtractorLink(
-                    source = name, name = name, url = url,
-                    type = if (url.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
-                ) {
-                    this.referer = "$mainUrl/"
-                    this.headers = mapOf("Referer" to "$mainUrl/")
-                })
-                found = true
-            }
+            if (url.contains("anizmplayer.com/video/")) continue
+            if (resolveLink(url, callback)) found++
         }
-        return found
+        if (found > 0) return true
+        // 2. tur: AnizmPlayer kaynaklari
+        for (i in 0 until links.length()) {
+            if (found >= 2) break
+            val l = links.optJSONObject(i) ?: continue
+            val url = l.optString("url").takeIf { it.isNotBlank() } ?: continue
+            if (!url.contains("anizmplayer.com/video/")) continue
+            if (resolveLink(url, callback)) found++
+        }
+        return found > 0
     }
 }
 

@@ -91,7 +91,7 @@ object PichiveNp {
                 ) {
                     this.referer = url
                     this.quality = Qualities.Unknown.value
-                    this.headers = mapOf("Referer" to url)
+                    this.headers = mapOf("Referer" to url, "User-Agent" to LILIT_UA)
                 })
                 found = true
             }

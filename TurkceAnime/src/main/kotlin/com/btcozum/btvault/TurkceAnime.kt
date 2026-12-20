@@ -153,7 +153,7 @@ class TurkceAnime : MainAPI() {
                 ) {
                     this.referer = "$mainUrl/"
                     this.quality = getQualityFromName(quality)
-                    this.headers = mapOf("Referer" to "$mainUrl/")
+                    this.headers = mapOf("Referer" to "$mainUrl/", "User-Agent" to LILIT_UA)
                 })
                 found = true
             }

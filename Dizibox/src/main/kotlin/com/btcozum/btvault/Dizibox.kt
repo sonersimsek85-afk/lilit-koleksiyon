@@ -185,7 +185,7 @@ class Dizibox : MainAPI() {
         ) {
             this.referer = "https://dbx.molystream.org/"
             this.quality = Qualities.Unknown.value
-            this.headers = mapOf("Referer" to "https://dbx.molystream.org/")
+            this.headers = mapOf("Referer" to "https://dbx.molystream.org/", "User-Agent" to LILIT_UA)
         })
         return true
     }

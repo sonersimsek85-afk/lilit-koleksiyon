@@ -164,7 +164,7 @@ class Diziyo : MainAPI() {
         ) {
             this.referer = "$mainUrl/"
             this.quality = Qualities.Unknown.value
-            this.headers = mapOf("Referer" to "$mainUrl/")
+            this.headers = mapOf("Referer" to "$mainUrl/", "User-Agent" to LILIT_UA)
         })
 
         try {
