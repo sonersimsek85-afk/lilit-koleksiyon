@@ -25,8 +25,7 @@ CloudStream için bağımsız film, dizi ve anime eklentileri (tek depo, ayrı `
 6. IzleAI — film/dizi
 7. JetFilmizle — film
 8. KultFilmler — film/dizi
-9. Anizium — anime (katalog/arama; oynatma için Anizium üyeliği gerekir)
-10. SezonlukDizi — dizi
+9. SezonlukDizi — dizi
 
 Depo adresi:
 - `https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/main/repo.json`
