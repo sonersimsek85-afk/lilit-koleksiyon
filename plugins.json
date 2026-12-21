@@ -80,26 +80,6 @@
         "fileHash": "sha256-16909c0a9720610f5f4802386186a39bd1f655409db45a7a783d0175795e078f"
     },
     {
-        "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Anizium.cs3",
-        "status": 1,
-        "version": 1,
-        "name": "Anizium",
-        "internalName": "Anizium",
-        "authors": [
-            "BTcozum"
-        ],
-        "description": "Anizium - T\u00fcrk\u00e7e dublaj ve altyaz\u0131l\u0131 anime platformu (oynatma i\u00e7in Anizium \u00fcyeli\u011fi gerekir)",
-        "fileSize": 16748,
-        "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
-        "language": "tr",
-        "tvTypes": [
-            "Anime"
-        ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=anizium.co&sz=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-0b8a67d173225467d358ec3a2747ae6722d23bddcb9f13ca6b13f2af0172ca9a"
-    },
-    {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Anizm.cs3",
         "status": 1,
         "version": 9,
