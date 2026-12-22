@@ -58,7 +58,8 @@ class KultFilmler : MainAPI() {
         "${mainUrl}/category/suc-filmleri-izle"                to "Suç",
         "${mainUrl}/category/tarih-filmleri-izle"              to "Tarih",
         "${mainUrl}/category/yerli-filmleri-izle"              to "Yerli",
-        "${mainUrl}/dizi-kategori/mini-dizi-izle"              to "Mini Diziler"
+        "${mainUrl}/dizi-kategori/mini-dizi-izle"              to "Mini Diziler",
+        "${mainUrl}/dizi-arsivi/"                              to "Diziler"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -112,6 +113,10 @@ class KultFilmler : MainAPI() {
             .map { it.text().trim() }.filter { it.isNotEmpty() }.distinct()
 
         val year = document.selectFirst("a[href*='/yapim/']")?.text()?.trim()?.toIntOrNull()
+        val html = document.html()
+        val rating = Regex("\"ratingValue\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("IMDb\\s*(?:Puan[ıi])?\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)", RegexOption.IGNORE_CASE).find(document.text())?.groupValues?.get(1)
+        val cleanRating = rating?.replace(",", ".")
 
         val durationText = (document.select("div.irow").firstOrNull {
             it.selectFirst(".ilabel, .il")?.text()?.contains("Süre", true) == true
@@ -132,12 +137,14 @@ class KultFilmler : MainAPI() {
             return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
                 this.posterUrl = poster; this.year = year; this.plot = description
                 this.tags = tags; this.duration = duration; this.actors = actors.map { ActorData(it) }
+                this.score = Score.from10(cleanRating)
             }
         }
 
         return newMovieLoadResponse(title, url, TvType.Movie, url) {
             this.posterUrl = poster; this.year = year; this.plot = description
             this.tags = tags; this.duration = duration; this.actors = actors.map { ActorData(it) }
+            this.score = Score.from10(cleanRating)
         }
     }
 

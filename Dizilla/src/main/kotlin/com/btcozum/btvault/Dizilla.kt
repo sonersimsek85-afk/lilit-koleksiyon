@@ -18,12 +18,16 @@ import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
+import org.json.JSONObject
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import java.net.URLEncoder
 
 class Dizilla : MainAPI() {
-    override var mainUrl = "https://dizilla.la"
+    override var mainUrl = "https://dizilla.so"
     override var name = "Dizilla"
     override val hasMainPage = true
     override var lang = "tr"
@@ -51,7 +55,11 @@ class Dizilla : MainAPI() {
             val href = if (raw.startsWith("http")) raw.substringBefore("?").substringBefore("#").trimEnd('/') else "$mainUrl$path"
             if (!seen.add(href)) return@forEach
             val img = a.selectFirst("img")
-            val title = a.text().trim().ifBlank { img?.attr("alt")?.trim().orEmpty() }.takeIf { it.isNotBlank() } ?: return@forEach
+            val label = a.attr("aria-label").trim()
+            val title = img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: label.substringBefore(",").trim().takeIf { it.isNotBlank() && it != "?" }
+                ?: a.text().trim().takeIf { it.isNotBlank() && it != "?" }
+                ?: return@forEach
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             var scope: org.jsoup.nodes.Element? = a
             var up = 0
@@ -59,8 +67,9 @@ class Dizilla : MainAPI() {
                 scope = scope.parent()
                 up++
             }
-            val score = scope?.selectFirst(".ystar b")?.text()
-                ?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
+            val scoreText = scope?.selectFirst(".ystar b")?.text() ?: label
+            val score = Regex("([0-9]+(?:[.,][0-9]+)?)").find(scoreText)
+                ?.groupValues?.get(1)?.replace(",", ".")
             out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = poster
                 this.score = Score.from10(score)
@@ -94,7 +103,7 @@ class Dizilla : MainAPI() {
             i++
         }
         if (depth != 0) return emptyList()
-        val arr = try { JSONArray(raw.substring(start, i - 1)) } catch (_: Exception) { return emptyList() }
+        val arr = try { JSONArray(raw.substring(start - 1, i)) } catch (_: Exception) { return emptyList() }
         val out = mutableListOf<SearchResponse>()
         for (j in 0 until arr.length()) {
             val o = arr.optJSONObject(j) ?: continue
@@ -127,6 +136,28 @@ class Dizilla : MainAPI() {
         if (key != null) {
             val url = if (data.endsWith("/imdb-top-100")) data else "$mainUrl/"
             val html = try { app.get(url, headers = LILIT_HEADERS).text } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
+            if (key == "imdb") {
+                val hdoc = Jsoup.parse(html)
+                val items = hdoc.select("ol[aria-label] li").mapNotNull { li ->
+                    val a = li.selectFirst("a.ropen[href]") ?: li.selectFirst("a[href*='/dizi/']") ?: return@mapNotNull null
+                    val href = fixUrlNull(a.attr("href")) ?: return@mapNotNull null
+                    val label = a.attr("aria-label").ifBlank { a.text().trim() }
+                    val poster = li.selectFirst("img")?.let {
+                        it.attr("src").ifBlank { it.attr("data-src") }
+                    }?.takeIf { it.isNotBlank() }
+                    val title = Regex("""\d+\.\s*sıra:\s*(.+?),\s*(?:19|20)\d{2}""").find(label)
+                        ?.groupValues?.get(1)?.trim()?.takeIf { it.isNotBlank() }
+                        ?: li.selectFirst("h2, h3, .title")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val score = Regex("IMDb\\s*([0-9]+(?:[.,][0-9]+)?)").find("$label ${li.text()}")
+                        ?.groupValues?.get(1)?.replace(",", ".")
+                    newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.score = Score.from10(score)
+                    }
+                }
+                return newHomePageResponse(list = HomePageList(request.name, items), hasNext = false)
+            }
             return newHomePageResponse(list = HomePageList(request.name, decodeRows(html, key)), hasNext = false)
         }
         val doc = try { app.get(data, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
@@ -135,10 +166,41 @@ class Dizilla : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/ara?q=$enc", headers = LILIT_HEADERS).document
-            parseSeries(doc)
+            val body = JSONObject()
+                .put("action", "getSearchSuggest")
+                .put("params", JSONArray().put(query).put(20))
+                .toString()
+            val text = app.post(
+                "$mainUrl/api/mj",
+                headers = LILIT_HEADERS + mapOf(
+                    "Accept" to "application/json, text/plain, */*",
+                    "Content-Type" to "application/json",
+                    "Origin" to mainUrl,
+                    "Referer" to "$mainUrl/ara?q=${URLEncoder.encode(query, "UTF-8")}",
+                    "X-Requested-With" to "XMLHttpRequest"
+                ),
+                referer = "$mainUrl/",
+                requestBody = body.toRequestBody("application/json".toMediaType())
+            ).text
+            val arr = JSONObject(text).optJSONObject("result")?.optJSONArray("items") ?: return emptyList()
+            val out = mutableListOf<SearchResponse>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val title = o.optString("title").trim()
+                val urlRaw = o.optString("url").ifBlank { o.optString("slug") }
+                if (title.isBlank() || urlRaw.isBlank()) continue
+                val href = if (urlRaw.startsWith("http")) urlRaw else "$mainUrl/${urlRaw.trimStart('/')}"
+                val poster = o.optString("poster_url").takeIf { it.isNotBlank() }
+                val score = o.optDouble("imdb", 0.0).takeIf { it > 0.0 }
+                val year = o.optInt("year", 0).takeIf { it > 0 }
+                out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                    this.posterUrl = poster
+                    this.score = Score.from10(score)
+                    this.year = year
+                })
+            }
+            out
         } catch (_: Exception) {
             emptyList()
         }

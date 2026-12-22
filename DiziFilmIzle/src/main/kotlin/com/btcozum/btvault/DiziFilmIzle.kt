@@ -1,6 +1,7 @@
 @file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
 package com.btcozum.btvault
 
+import com.lagradost.cloudstream3.Episode
 import com.lagradost.cloudstream3.HomePageList
 import com.lagradost.cloudstream3.HomePageResponse
 import com.lagradost.cloudstream3.LoadResponse
@@ -12,9 +13,12 @@ import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
+import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
+import com.lagradost.cloudstream3.newTvSeriesLoadResponse
+import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -30,7 +34,7 @@ class DiziFilmIzle : MainAPI() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = true
-    override val supportedTypes = setOf(TvType.Movie)
+    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Filmler",
@@ -104,8 +108,38 @@ class DiziFilmIzle : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
-            val doc = app.get("$mainUrl/kesfet?q=$enc", headers = LILIT_HEADERS).document
-            parseFilms(doc)
+            val text = app.get(
+                "$mainUrl/api/search?q=$enc",
+                headers = LILIT_HEADERS + mapOf("X-Requested-With" to "XMLHttpRequest", "Accept" to "application/json")
+            ).text
+            val arr = JSONObject(text).optJSONArray("results") ?: return emptyList()
+            val out = mutableListOf<SearchResponse>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val title = o.optString("title").ifBlank { o.optString("original_title") }.trim()
+                val slug = o.optString("slug").trim()
+                if (title.isBlank() || slug.isBlank()) continue
+                val isSeries = o.optString("content_type").equals("series", ignoreCase = true)
+                val href = "$mainUrl/${if (isSeries) "dizi" else "film"}/$slug"
+                val poster = o.optString("poster_url").takeIf { it.isNotBlank() }
+                    ?.replace(Regex("\\.avif(\\?.*)?$"), ".jpg")
+                val score = o.optDouble("imdb_rating", 0.0).takeIf { it > 0.0 }
+                val year = o.optInt("start_year", 0).takeIf { it > 0 }
+                if (isSeries) {
+                    out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.score = Score.from10(score)
+                        this.year = year
+                    })
+                } else {
+                    out.add(newMovieSearchResponse(title, href, TvType.Movie) {
+                        this.posterUrl = poster
+                        this.score = Score.from10(score)
+                        this.year = year
+                    })
+                }
+            }
+            out
         } catch (_: Exception) {
             emptyList()
         }
@@ -125,13 +159,41 @@ class DiziFilmIzle : MainAPI() {
             ?: doc.selectFirst("meta[name=description]")?.attr("content")
         val year = Regex("\\((\\d{4})\\)").find(doc.selectFirst("meta[property=og:description]")?.attr("content").orEmpty())
             ?.groupValues?.get(1)?.toIntOrNull()
-        val rating = Regex("\"rating\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
-            ?: Regex("\"vote_average\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
-        return newMovieLoadResponse(title, url, TvType.Movie, url) {
+        val rating = Regex("\"ratingValue\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("\"imdb_rating\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("\"rating\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("\"vote_average\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+        val cleanRating = rating?.replace(",", ".")
+        val isEpisode = url.contains("/bolum-")
+        if (url.contains("/dizi/") && !isEpisode) {
+            val episodes = linkedMapOf<String, Episode>()
+            doc.select("a[href*='/sezon-'][href*='/bolum-']").forEach { a ->
+                val href = fixUrlNull(a.attr("href")) ?: return@forEach
+                val m = Regex("/sezon-(\\d+)/bolum-(\\d+)").find(href) ?: return@forEach
+                val s = m.groupValues[1].toIntOrNull() ?: return@forEach
+                val e = m.groupValues[2].toIntOrNull() ?: return@forEach
+                if (!episodes.containsKey(href)) {
+                    episodes[href] = newEpisode(href) {
+                        this.name = "$s. Sezon $e. Bölüm"
+                        this.season = s
+                        this.episode = e
+                    }
+                }
+            }
+            if (episodes.isNotEmpty()) {
+                return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes.values.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
+                    this.posterUrl = poster
+                    this.plot = plot
+                    this.year = year
+                    this.score = Score.from10(cleanRating)
+                }
+            }
+        }
+        return newMovieLoadResponse(title, url, if (isEpisode) TvType.TvSeries else TvType.Movie, url) {
             this.posterUrl = poster
             this.plot = plot
             this.year = year
-            this.score = Score.from10(rating)
+            this.score = Score.from10(cleanRating)
         }
     }
 

@@ -57,17 +57,24 @@ class Dizipod : MainAPI() {
 
     private fun Element.toSearchResult(): SearchResponse? {
         val isArticle = this.tagName() == "article"
-        val anchor = if (isArticle) this.selectFirst("a.img-link")
-            else this.selectFirst("div.img a") ?: this.selectFirst("div.title a") ?: this.selectFirst("a")
-                ?: this.parent()?.takeIf { it.tagName() == "a" }
+        // Arama sonuclarinda link disarida: <a href="/diziler/slug/"><div class="item">...
+        val parentAnchor = this.parent()?.takeIf { it.tagName() == "a" }
+        val anchor = parentAnchor
+            ?: (if (isArticle) this.selectFirst("a.img-link")
+            else this.selectFirst("div.img a[href*='/diziler/'], div.img a[href*='/film/']")
+                ?: this.selectFirst("div.title a") ?: this.selectFirst("a")
+                ?: this.parent()?.takeIf { it.tagName() == "a" })
         val href = anchor?.attr("href")?.takeIf { it.isNotBlank() } ?: return null
         val title = (if (isArticle) this.selectFirst("h3.title") else this.selectFirst("div.title"))
             ?.text()?.trim() ?: return null
         val posterUrl = fixUrlNull(this.selectFirst("img")?.attr("src"))
         val year = (this.selectFirst("span.year") ?: this.selectFirst("div.year"))
             ?.text()?.trim()?.toIntOrNull()
-        val score = (this.selectFirst("span.imdb-badge") ?: this.selectFirst("div.imdb .imdb-score"))
-            ?.text()?.trim()
+        val score = (this.selectFirst("span.imdb-badge")
+            ?: this.selectFirst("div.imdb span.mx-1")
+            ?: this.selectFirst("div.imdb span")
+            ?: this.selectFirst("div.imdb .imdb-score"))
+            ?.text()?.trim()?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
         val isMovie = href.contains("/film/")
 
         return if (isMovie) {
@@ -163,7 +170,7 @@ class Dizipod : MainAPI() {
         val episodes = mutableListOf<Episode>()
         for ((season, seasonUrl) in seasons) {
             val seasonDocument = app.get(seasonUrl).document
-            seasonDocument.select("div.episodes-grid a.episode-link[href*='-bolum/']").forEach { anchor ->
+            seasonDocument.select("div.episodes-grid a.episode-link[href*='-bolum/'], ul.episodes-grid-modern .episode-item a[href*='-bolum/'], a.episode-link[href*='-bolum/']").forEach { anchor ->
                 val href = anchor.attr("href").takeIf { it.isNotBlank() } ?: return@forEach
                 val episode = Regex("-([0-9]+)-bolum/").find(href)?.groupValues?.get(1)?.toIntOrNull()
                     ?: return@forEach
@@ -206,7 +213,7 @@ class Dizipod : MainAPI() {
         ).text
 
         val embedUrl = Regex("https://player\\.dizipod\\.com/embed/[^\"'\\s<]+")
-            .find(playerResponse.replace("\\/", "/"))?.value ?: return false
+            .find(playerResponse.replace("\\/", "/"))?.value?.trimEnd('\\') ?: return false
 
         val embedDocument = app.get(embedUrl, referer = "$mainUrl/").document
         val packedScript = embedDocument.select("script")

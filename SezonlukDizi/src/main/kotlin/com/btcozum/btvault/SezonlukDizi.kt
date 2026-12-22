@@ -85,6 +85,7 @@ class SezonlukDizi : MainAPI() {
                 val href = fixUrlNull(sonuc.url) ?: return@mapNotNull null
                 newTvSeriesSearchResponse(ad, href, TvType.TvSeries) {
                     this.posterUrl = fixUrlNull(sonuc.image)
+                    this.score = Score.from10(sonuc.imdb)
                 }
             } ?: emptyList()
         if (sonuclar.isNotEmpty()) return sonuclar
@@ -194,6 +195,6 @@ class SezonlukDizi : MainAPI() {
     // /ajax/arama.asp cevabi: {status, results:{<kategori>:{name, results:[{title,url,image}]}}}
     data class Arama(val status: String = "", val results: Map<String, AramaGrup>? = null)
     data class AramaGrup(val name: String = "", val results: List<AramaSonuc>? = null)
-    data class AramaSonuc(val title: String = "", val description: String = "", val url: String = "", val image: String = "")
+    data class AramaSonuc(val title: String = "", val description: String = "", val url: String = "", val image: String = "", val imdb: Double? = null)
     data class AspData(val alternatif: String, val embed: String)
 }

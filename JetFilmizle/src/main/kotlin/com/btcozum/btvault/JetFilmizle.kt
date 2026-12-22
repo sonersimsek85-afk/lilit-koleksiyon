@@ -184,7 +184,11 @@ class JetFilmizle : MainAPI() {
                     "source_index" to sourceIdx,
                     "player_type"  to playerType
                 ),
-                headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                headers = mapOf(
+                    "X-Requested-With" to "XMLHttpRequest",
+                    "Origin" to mainUrl,
+                    "Accept" to "application/json, text/javascript, */*; q=0.01"
+                )
             ).text
 
             val embed = Regex("""iframe[^>]*\ssrc=['"]([^'"]+)['"]""").find(playerCode)?.groupValues?.get(1)?.trim()

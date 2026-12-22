@@ -91,7 +91,7 @@ class HDFilmCehennemi2 : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val response = app.post(
+        val response = app.get(
             "${mainUrl}/api/search?q=${URLEncoder.encode(query, "UTF-8")}",
             headers = mapOf(
                 "X-Requested-With" to "XMLHttpRequest",

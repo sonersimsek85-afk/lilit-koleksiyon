@@ -91,8 +91,8 @@ object AsyaWatchPichive {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val origin = Regex("""^(https?://[^/]+)""").find(iframeUrl)?.groupValues?.get(1) ?: return false
-        val referer = "$origin/"
+        // iframe origin referer'i Cloudflare 403 veriyor; site refereri gerekiyor.
+        val referer = "https://asyawatch.com/"
         val html = try {
             app.get(
                 iframeUrl,

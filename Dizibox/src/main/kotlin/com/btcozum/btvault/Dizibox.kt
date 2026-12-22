@@ -166,7 +166,7 @@ class Dizibox : MainAPI() {
             ?: return null
 
         val ogImage = doc.selectFirst("meta[property=og:image]")?.attr("content")
-        val poster = doc.selectFirst("#main-cover img")?.let {
+        val poster = doc.selectFirst("img.main-cover")?.let {
             it.attr("src").ifBlank { it.attr("data-src") }
         }?.takeIf { it.isNotBlank() } ?: ogImage
 

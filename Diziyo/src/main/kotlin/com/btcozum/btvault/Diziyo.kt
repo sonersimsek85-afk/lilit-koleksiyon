@@ -38,8 +38,7 @@ class Diziyo : MainAPI() {
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Son Eklenenler",
-        "$mainUrl/dizi-arsivi/" to "Diziler",
-        "$mainUrl/film/" to "Filmler"
+        "$mainUrl/dizi-arsivi/" to "Diziler"
     )
 
     private val contentRegex = Regex("^https://www\\.diziyo\\.app/(dizi|film)/([^/]+)/?$")
@@ -81,7 +80,7 @@ class Diziyo : MainAPI() {
         val url = if (page <= 1) request.data else "${request.data.trimEnd('/')}/page/$page/"
         val doc = try { app.get(url, headers = LILIT_HEADERS).document } catch (_: Exception) { return newHomePageResponse(request.name, emptyList()) }
         val items = parseCards(doc)
-        return newHomePageResponse(request.name, items, page < 5 && items.isNotEmpty())
+        return newHomePageResponse(request.name, items, false)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {

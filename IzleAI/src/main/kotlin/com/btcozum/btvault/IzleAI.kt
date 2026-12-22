@@ -465,7 +465,7 @@ class IzleAI : MainAPI() {
         private val iaiMapper = jacksonObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
-        private val FLIGHT_PUSH = Regex("""self\.__next_f\.push\(\[1,("[\s\S]*?")\]\)""")
+        private val FLIGHT_PUSH = Regex("""self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\)\]\)""")
         private val LIST_ITEM = Regex(
             """"id":"(?:film|dizi)\d+","t":"((?:[^"\\]|\\.)*)","href":"([^"]*)","img":"((?:[^"\\]|\\.)*)"(?:,"hasImg":[^,]+,"noImg":[^,]+,"r":"([^"]*)","hasR":[^,]+,"imdb":"([^"]*)")?"""
         )
