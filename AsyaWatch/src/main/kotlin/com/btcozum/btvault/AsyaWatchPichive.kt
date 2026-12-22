@@ -91,12 +91,12 @@ object AsyaWatchPichive {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        // iframe origin referer'i Cloudflare 403 veriyor; site refereri gerekiyor.
-        val referer = "https://asyawatch.com/"
+        // iframe sayfasi site refereri istiyor; m3u8 istegi ise iframe refereri istiyor.
+        val siteReferer = "https://asyawatch.com/"
         val html = try {
             app.get(
                 iframeUrl,
-                headers = mapOf("User-Agent" to USER_AGENT, "Referer" to referer)
+                headers = mapOf("User-Agent" to USER_AGENT, "Referer" to siteReferer)
             ).text
         } catch (e: Exception) {
             Log.e("AsyaWatchPichive", "iframe alinamadi: ${e.message}")
@@ -124,11 +124,11 @@ object AsyaWatchPichive {
                         url = url,
                         type = ExtractorLinkType.M3U8
                     ) {
-                        this.referer = referer
+                        this.referer = iframeUrl
                         this.quality = Qualities.Unknown.value
                         this.headers = mapOf(
                             "User-Agent" to USER_AGENT,
-                            "Referer" to referer
+                            "Referer" to iframeUrl
                         )
                     }
                 )
