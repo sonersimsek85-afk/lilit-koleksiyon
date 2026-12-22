@@ -36,7 +36,12 @@ class AsyaWatch : MainAPI() {
         if (title.isBlank() || title == "?") return null
         val posterUrl = fixUrlNull(this.selectFirst("img")?.attr("src"))
             ?: fixUrlNull(this.parent()?.selectFirst("a.tci img, img")?.attr("src"))
-        return newTvSeriesSearchResponse(title, href, TvType.TvSeries) { this.posterUrl = posterUrl }
+        val score = (this.selectFirst(".tcs b.tnum") ?: this.parent()?.selectFirst(".tcs b.tnum"))?.text()
+            ?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
+        return newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            this.posterUrl = posterUrl
+            this.score = Score.from10(score)
+        }
     }
 
     override suspend fun search(query: String): List<SearchResponse> {

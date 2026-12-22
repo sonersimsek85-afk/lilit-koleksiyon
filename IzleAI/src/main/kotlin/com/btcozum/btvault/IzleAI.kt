@@ -263,6 +263,8 @@ class IzleAI : MainAPI() {
             val title = m.groupValues[1].unescapeJson().orNullOrBlank() ?: continue
             val href  = m.groupValues[2].orNullOrBlank() ?: continue
             val img   = m.groupValues[3].orNullOrBlank()?.takeIf { it.startsWith("http") }
+            val score = m.groupValues.getOrNull(4)?.takeIf { it.isNotBlank() && it != "-" }
+                ?: m.groupValues.getOrNull(5)?.takeIf { it.isNotBlank() && it != "-" }
             val url   = absUrl(href)
             if (url in out) continue
 
@@ -270,9 +272,15 @@ class IzleAI : MainAPI() {
             val type     = if (isSeries) TvType.TvSeries else TvType.Movie
 
             out[url] = if (isSeries) {
-                newTvSeriesSearchResponse(title, url, type) { this.posterUrl = img }
+                newTvSeriesSearchResponse(title, url, type) {
+                    this.posterUrl = img
+                    this.score = Score.from10(score)
+                }
             } else {
-                newMovieSearchResponse(title, url, type) { this.posterUrl = img }
+                newMovieSearchResponse(title, url, type) {
+                    this.posterUrl = img
+                    this.score = Score.from10(score)
+                }
             }
         }
         return out.values.toList()
@@ -459,7 +467,7 @@ class IzleAI : MainAPI() {
 
         private val FLIGHT_PUSH = Regex("""self\.__next_f\.push\(\[1,("[\s\S]*?")\]\)""")
         private val LIST_ITEM = Regex(
-            """"id":"(?:film|dizi)\d+","t":"((?:[^"\\]|\\.)*)","href":"([^"]*)","img":"((?:[^"\\]|\\.)*)""""
+            """"id":"(?:film|dizi)\d+","t":"((?:[^"\\]|\\.)*)","href":"([^"]*)","img":"((?:[^"\\]|\\.)*)"(?:,"hasImg":[^,]+,"noImg":[^,]+,"r":"([^"]*)","hasR":[^,]+,"imdb":"([^"]*)")?"""
         )
     }
 }

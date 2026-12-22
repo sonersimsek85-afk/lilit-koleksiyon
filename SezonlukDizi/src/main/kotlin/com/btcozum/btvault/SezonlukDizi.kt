@@ -57,7 +57,12 @@ class SezonlukDizi : MainAPI() {
             ?: return null
         val href      = fixUrlNull(this.attr("href")) ?: return null
         val posterUrl = fixUrlNull(this.selectFirst("img")?.attr("data-src") ?: this.selectFirst("img")?.attr("src"))
-        return newTvSeriesSearchResponse(title, href, TvType.TvSeries) { this.posterUrl = posterUrl }
+        val score = this.selectFirst(".imdbp")?.text()
+            ?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
+        return newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+            this.posterUrl = posterUrl
+            this.score = Score.from10(score)
+        }
     }
 
     // "Dizi Adi (2025)" -> "Dizi Adi" (SearchResponse yil alanina sahip degil)

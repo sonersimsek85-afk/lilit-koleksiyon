@@ -74,11 +74,18 @@ class KultFilmler : MainAPI() {
             ?: return null
         val href     = fixUrlNull(this.attr("href")) ?: return null
         val posterUrl = fixUrlNull(img?.attr("src") ?: img?.attr("data-src"))
+        val score = this.selectFirst(".mscore b")?.text()?.trim()?.replace(",", ".")
 
         return if (href.contains("/dizi/") || href.contains("/bolum/")) {
-            newTvSeriesSearchResponse(title, href, TvType.TvSeries) { this.posterUrl = posterUrl }
+            newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = posterUrl
+                this.score = Score.from10(score)
+            }
         } else {
-            newMovieSearchResponse(title, href, TvType.Movie) { this.posterUrl = posterUrl }
+            newMovieSearchResponse(title, href, TvType.Movie) {
+                this.posterUrl = posterUrl
+                this.score = Score.from10(score)
+            }
         }
     }
 

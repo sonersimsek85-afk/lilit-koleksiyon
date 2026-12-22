@@ -73,7 +73,12 @@ class JetFilmizle : MainAPI() {
             ?: fixUrlNull(this.selectFirst("img")?.attr("src"))
 
         val type = if (href.contains("/dizi/")) TvType.TvSeries else TvType.Movie
-        return newMovieSearchResponse(title, href, type) { this.posterUrl = poster }
+        val score = this.selectFirst(".fc-rating")?.text()
+            ?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
+        return newMovieSearchResponse(title, href, type) {
+            this.posterUrl = poster
+            this.score = Score.from10(score)
+        }
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
