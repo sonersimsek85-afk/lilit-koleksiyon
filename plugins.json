@@ -42,14 +42,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Animexe.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "Animexe",
         "internalName": "Animexe",
         "authors": [
             "BTcozum"
         ],
         "description": "Animexe - Turkce altyazili ve dublaj anime izle",
-        "fileSize": 14370,
+        "fileSize": 14589,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -57,7 +57,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=animexe.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-ef740bf37ca7ff43f3bd559ee0d6f8ecfcd07b541b84a4b12b76ade62e141407"
+        "fileHash": "sha256-6580b8e6e637688f7903c7804f63bbef49c8ce912976d84e8f0d2e279aaa2244"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Animizu.cs3",
@@ -102,14 +102,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AsyaWatch.cs3",
         "status": 1,
-        "version": 5,
+        "version": 6,
         "name": "AsyaWatch",
         "internalName": "AsyaWatch",
         "authors": [
             "BTcozum"
         ],
         "description": "AsyaWatch - Asya dizileri ve filmleri",
-        "fileSize": 17506,
+        "fileSize": 18939,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -117,7 +117,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=asyawatch.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-e7063088117e1a09c33bbc7530f41d4fd39de935e084540e9b7e181a357f5fb1"
+        "fileHash": "sha256-3001dca24a7d2b5381cc9485eb521f3fbab6141f7caa6396275fae716c65b154"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizibox.cs3",
@@ -162,14 +162,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizilla.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "Dizilla",
         "internalName": "Dizilla",
         "authors": [
             "BTcozum"
         ],
         "description": "Dizilla - Yabanci dizi izle",
-        "fileSize": 22464,
+        "fileSize": 22495,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -177,7 +177,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizilla.la&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-b6a33c2893236f214739e036b72f6b73a011b7c915c2c18470360c252d86cb99"
+        "fileHash": "sha256-3f31fdcf10bec9197922703a00ffd18552ef8ebca68d72e8ce7a506e83af1af3"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/DiziMag.cs3",
@@ -286,7 +286,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/IzleAI.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "IzleAI",
         "internalName": "IzleAI",
         "authors": [
@@ -294,7 +294,7 @@
             "keyiflerolsun"
         ],
         "description": "1080P yabanc\u0131 film izle, T\u00fcrk\u00e7e dublaj ve T\u00fcrk\u00e7e altyaz\u0131l\u0131 film se\u00e7enekleri ile T\u00fcrkiye'nin en geni\u015f film ar\u015fivi 720pizle Full hd film izle.",
-        "fileSize": 33056,
+        "fileSize": 34400,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -303,7 +303,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=selcukflix.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-94d07fc94653f9634d92cbd519de941c4123104f01fa4c06d2955eb4ae6cf61d"
+        "fileHash": "sha256-5ecff755e1404fe3b6437d01219b3358d2d3e489f8d543f0e37b8493204a2a07"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/JetFilmizle.cs3",
@@ -330,14 +330,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/KultFilmler.cs3",
         "status": 1,
-        "version": 4,
+        "version": 5,
         "name": "KultFilmler",
         "internalName": "KultFilmler",
         "authors": [
             "BTcozum"
         ],
         "description": "KultFilmler - Ozenle secilmis en iyi filmler",
-        "fileSize": 25467,
+        "fileSize": 25446,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -346,7 +346,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=kultfilmler.net&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-10c1c6715ae923990a2360ca80e10a3c3462967ec7fdb353d232076a27fbcbe1"
+        "fileHash": "sha256-fce1a540103d886cc0dfe04ad8339cd0ab0aa5a37b7f816b267472d5ebe78808"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/SezonlukDizi.cs3",
@@ -371,14 +371,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/TurkceAnime.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "TurkceAnime",
         "internalName": "TurkceAnime",
         "authors": [
             "BTcozum"
         ],
         "description": "TurkceAnime - Turkce anime izle",
-        "fileSize": 18170,
+        "fileSize": 18192,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -386,6 +386,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=turkceanime.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-00005a417c6f28a4d30a2f467afe397afc8aa85b65e9943a8f3a869e3942a884"
+        "fileHash": "sha256-761c9b5b2177c8f78bbc2a0e0c057c2c855071888a2211e8b0a8b36766d163f4"
     }
 ]
