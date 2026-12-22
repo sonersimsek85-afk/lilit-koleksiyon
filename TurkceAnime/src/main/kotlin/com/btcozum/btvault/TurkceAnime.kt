@@ -104,10 +104,12 @@ class TurkceAnime : MainAPI() {
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
             ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
         val html = doc.html()
-        val rating = Regex("\"ratingValue\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
-            ?: doc.selectFirst(".score, .rating")?.text()?.trim()
-        val year = Regex("\"startDate\"\\s*:\\s*\"(\\d{4})").find(html)?.groupValues?.get(1)?.toIntOrNull()
-            ?: Regex("\\((\\d{4})").find(doc.selectFirst("meta[name=description]")?.attr("content").orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+        val rating = (Regex("\"ratingValue\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("([0-9]+(?:[.,][0-9]+)?)").find(doc.selectFirst(".score, .rating, [class*=score], [class*=rating]")?.text().orEmpty())?.groupValues?.get(1))
+            ?.replace(",", ".")
+        val year = Regex("\"datePublished\"\\s*:\\s*\"(\\d{4})").find(html)?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex("/(?:yil)/(\\d{4})").find(html)?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex("(19|20)\\d{2}").find(doc.selectFirst("meta[name=description]")?.attr("content").orEmpty())?.value?.toIntOrNull()
 
         val episodes = mutableListOf<Episode>()
         doc.select("a[href]").forEach { a ->
@@ -166,7 +168,7 @@ class TurkceAnime : MainAPI() {
                     source = name,
                     name = "$name ${tr.optString("name").ifBlank { "" }}".trim(),
                     url = url,
-                    type = if (url.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+                    type = if (url.contains(".m3u8") || url.contains("/hls?")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
                 ) {
                     this.referer = "$mainUrl/"
                     this.quality = getQualityFromName(quality)

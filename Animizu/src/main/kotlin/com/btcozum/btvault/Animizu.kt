@@ -115,7 +115,7 @@ class Animizu : MainAPI() {
         val enc = URLEncoder.encode(query, "UTF-8")
         return try {
             val doc = app.get("$mainUrl/?s=$enc", headers = LILIT_HEADERS).document
-            parseCategories(doc)
+            parseEpisodeBoxes(doc)
         } catch (_: Exception) {
             emptyList()
         }
@@ -145,6 +145,9 @@ class Animizu : MainAPI() {
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
             ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
+        val metaText = doc.selectFirst("#icerikcat2")?.text().orEmpty()
+        val year = Regex("Yapım Yılı\\s*:\\s*(\\d{4})").find(metaText)?.groupValues?.get(1)?.toIntOrNull()
+        val rating = Regex("IMDB\\s*:\\s*([0-9]+(?:[.,][0-9]+)?)").find(metaText)?.groupValues?.get(1)?.replace(",", ".")
 
         val eps = linkedMapOf<String, Episode>()
         doc.select("a[href*='-bolum']").forEach { a ->
@@ -163,6 +166,8 @@ class Animizu : MainAPI() {
         return newTvSeriesLoadResponse(title, url, TvType.Anime, eps.values.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))) {
             this.posterUrl = poster
             this.plot = plot
+            this.year = year
+            this.score = Score.from10(rating)
         }
     }
 

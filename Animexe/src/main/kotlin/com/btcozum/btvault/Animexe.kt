@@ -53,9 +53,9 @@ class Animexe : MainAPI() {
             val path = if (raw.startsWith("http")) raw else "$mainUrl$raw"
             val m = Regex("^https://animexe\\.com/anime/([^/]+)/?$").find(path) ?: return@forEach
             val href = "$mainUrl/anime/${m.groupValues[1]}"
-            if (!seen.add(href)) return@forEach
+            if (seen.contains(href)) return@forEach
             val holder: org.jsoup.nodes.Element = when {
-                a.hasClass("ax-card") || a.hasClass("a-card") -> a
+                a.hasClass("ax-card") || a.hasClass("ax-v4-card") || a.hasClass("a-card") -> a
                 a.closest(".ax-card") != null -> a.closest(".ax-card")!!
                 a.closest(".a-card") != null -> a.closest(".a-card")!!
                 else -> a
@@ -65,12 +65,14 @@ class Animexe : MainAPI() {
                 ?: img.attr("data-src").takeIf { it.isNotBlank() }
                 ?: img.attr("data-lazy-src").takeIf { it.isNotBlank() }
                 ?: return@forEach
-            val title = holder.selectFirst(".a-title, .ax-card-title, h2, h3")?.text()?.trim()?.takeIf { it.isNotBlank() }
+            seen.add(href)
+            val title = holder.selectFirst(".a-title, .ax-card-title, strong, h2, h3")?.text()?.trim()?.takeIf { it.isNotBlank() }
                 ?: img.attr("alt").trim().replace(Regex("\\s+anime filmi$", RegexOption.IGNORE_CASE), "").takeIf { it.isNotBlank() }
                 ?: a.attr("title").trim().takeIf { it.isNotBlank() }
                 ?: m.groupValues[1]
             val rating = holder.selectFirst(".a-rating, .ax-rating")?.text()?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
-            val yearText = holder.selectFirst(".a-meta, .ax-card-meta")?.text() ?: holder.selectFirst("p")?.text().orEmpty()
+            val yearText = holder.selectFirst(".a-meta, .ax-card-meta")?.text()
+                ?: holder.selectFirst("p, small")?.text().orEmpty()
             val year = Regex("(19|20)\\d{2}").find(yearText)?.value?.toIntOrNull()
             out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
@@ -103,13 +105,19 @@ class Animexe : MainAPI() {
     override suspend fun load(url: String): LoadResponse? {
         val doc = app.get(url, headers = LILIT_HEADERS).document
         val html = doc.html()
-        val title = doc.selectFirst("h1")?.text()?.trim()
-            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.substringBefore(" izle")?.trim()
+        val title = doc.selectFirst("meta[property=og:title]")?.attr("content")
+            ?.substringBefore(" İzle")?.substringBefore(" izle")?.trim()?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("h1")?.text()?.trim()?.removeSuffix(" İzle")?.removeSuffix(" izle")?.trim()?.takeIf { it.isNotBlank() }
             ?: return null
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
             ?: doc.selectFirst("meta[property=og:description]")?.attr("content")
-        val rating = Regex("\"ratingValue\"\\s*:\\s*\"?([0-9.]+)").find(html)?.groupValues?.get(1)
+        val rating = Regex("\"ratingValue\"\\s*:\\s*\"?([0-9]+(?:[.,][0-9]+)?)").find(html)?.groupValues?.get(1)
+            ?: Regex("([0-9]+(?:[.,][0-9]+)?)").find(doc.selectFirst(".ah-poster-score, .ah-inline-score")?.text().orEmpty())?.groupValues?.get(1)
+            ?: Regex("([0-9]+[.,][0-9]+)\\s*/\\s*10").find(doc.text())?.groupValues?.get(1)
+        val cleanRating = rating?.replace(",", ".")
+        val year = Regex("Yıl\\s*:?\\s*((?:19|20)\\d{2})").find(doc.select("tr").map { it.text() }.joinToString(" "))?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex("Yıl\\s*:?\\s*((?:19|20)\\d{2})").find(doc.text())?.groupValues?.get(1)?.toIntOrNull()
 
         val eps = linkedMapOf<String, Episode>()
         Regex("/watch/([^/\"'\\s]+)/(\\d+)/(\\d+)").findAll(html).forEach { m ->
@@ -126,8 +134,9 @@ class Animexe : MainAPI() {
         val episodes = eps.values.toList().sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
         return newTvSeriesLoadResponse(title, url, TvType.Anime, episodes) {
             this.posterUrl = poster
+            this.year = year
             this.plot = plot
-            this.score = Score.from10(rating)
+            this.score = Score.from10(cleanRating)
         }
     }
 

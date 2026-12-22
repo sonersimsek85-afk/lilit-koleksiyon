@@ -51,16 +51,28 @@ class AnimeciX : MainAPI() {
         } else {
             val response = app.get("${request.data}&page=${page}&perPage=16", headers = mapOf("x-e-h" to E_H), interceptor = interceptor).parsedSafe<Category>()
             val home = response?.pagination?.data?.map { anime ->
-                newAnimeSearchResponse(anime.title, "${mainUrl}/secure/titles/${anime.id}?titleId=${anime.id}", TvType.Anime) { this.posterUrl = fixUrlNull(anime.poster) }
+                newAnimeSearchResponse(anime.name, "${mainUrl}/secure/titles/${anime.id}?titleId=${anime.id}", TvType.Anime) {
+                    this.posterUrl = fixUrlNull(anime.poster)
+                    this.score = anime.score()
+                }
             } ?: listOf()
             newHomePageResponse(request.name, home)
         }
     }
 
+    private fun AnimeItem.score(): Score? =
+        listOfNotNull(malVote, localVote, tmdbVote).firstOrNull { it > 0.0 }?.let { Score.from10(it) }
+
+    private fun TitleDetail.score(): Score? =
+        listOfNotNull(malVote, localVote, tmdbVote).firstOrNull { it > 0.0 }?.let { Score.from10(it) }
+
     override suspend fun search(query: String): List<SearchResponse> {
         val response = app.get("${mainUrl}/secure/search/${query}?limit=20", interceptor = interceptor).parsedSafe<Search>() ?: return listOf()
         return response.results.map { anime ->
-            newAnimeSearchResponse(anime.title, "${mainUrl}/secure/titles/${anime.id}?titleId=${anime.id}", TvType.Anime) { this.posterUrl = fixUrlNull(anime.poster) }
+            newAnimeSearchResponse(anime.name, "${mainUrl}/secure/titles/${anime.id}?titleId=${anime.id}", TvType.Anime) {
+                this.posterUrl = fixUrlNull(anime.poster)
+                this.score = anime.score()
+            }
         }
     }
 
@@ -103,13 +115,18 @@ class AnimeciX : MainAPI() {
                 this.posterUrl = fixUrlNull(response.title.poster)
                 this.plot      = response.title.description
                 this.year      = year
+                this.score     = response.title.score()
             }
         }
 
-        return newMovieLoadResponse(displayTitle, url, TvType.Anime, url) {
+        // Filmlerde oynatma sayfasi yok: ilk uygun video kaydini data olarak kullan.
+        val movieVideo = response.title.videos.firstOrNull { it.id > 0 && !it.url.isNullOrBlank() }
+        val movieData = movieVideo?.let { "${mainUrl}/secure/videos/${it.id}" } ?: url
+        return newMovieLoadResponse(displayTitle, url, TvType.Anime, movieData) {
             this.posterUrl = fixUrlNull(response.title.poster)
             this.plot      = response.title.description
             this.year      = year
+            this.score     = response.title.score()
         }
     }
 
@@ -122,13 +139,21 @@ class AnimeciX : MainAPI() {
         // some entries point straight at a file instead of the tau-video embed player
         if (!embedUrl.contains("tau-video.xyz/embed/")) {
             if (embedUrl.isBlank()) return false
-            val directType = if (embedUrl.contains(".m3u8")) ExtractorLinkType.M3U8
-                             else if (embedUrl.contains(".mpd")) ExtractorLinkType.DASH
-                             else ExtractorLinkType.VIDEO
-            callback(newExtractorLink(source = "AnimeciX", name = "AnimeciX", url = embedUrl, type = directType) {
-                quality = Qualities.Unknown.value
-            })
-            return true
+            if (Regex("\\.(m3u8|mp4|mpd)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(embedUrl)) {
+                val directType = if (embedUrl.contains(".m3u8")) ExtractorLinkType.M3U8
+                                 else if (embedUrl.contains(".mpd")) ExtractorLinkType.DASH
+                                 else ExtractorLinkType.VIDEO
+                callback(newExtractorLink(source = "AnimeciX", name = "AnimeciX", url = embedUrl, type = directType) {
+                    quality = Qualities.Unknown.value
+                    referer = "$mainUrl/"
+                })
+                return true
+            }
+            return try {
+                loadExtractor(embedUrl, "$mainUrl/", subtitleCallback, callback)
+            } catch (_: Exception) {
+                false
+            }
         }
 
         val embedId  = embedUrl.substringAfterLast("/").substringBefore("?")
@@ -141,8 +166,14 @@ class AnimeciX : MainAPI() {
 
         tau.urls.forEach { source ->
             val digits = source.label?.filter { it.isDigit() } ?: ""
-            callback(newExtractorLink(source = "AnimeciX", name = source.label ?: "AnimeciX", url = source.url, type = ExtractorLinkType.VIDEO) {
+            callback(newExtractorLink(
+                source = "AnimeciX",
+                name = source.label ?: "AnimeciX",
+                url = source.url,
+                type = if (source.url.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+            ) {
                 quality = digits.toIntOrNull() ?: Qualities.Unknown.value
+                referer = "https://tau-video.xyz/"
             })
         }
 
@@ -152,15 +183,22 @@ class AnimeciX : MainAPI() {
     data class LastEpisodesResponse(@JsonProperty("data") val data: List<LastEpisode> = emptyList())
     data class LastEpisode(
         @JsonProperty("id") val id: Int = 0,
-        @JsonProperty("titleId") val titleId: Int = 0,
-        @JsonProperty("titleName") val titleName: String = "",
-        @JsonProperty("titlePoster") val titlePoster: String? = null,
-        @JsonProperty("seasonNumber") val seasonNumber: Int = 1,
-        @JsonProperty("episodeNumber") val episodeNumber: Int = 1
+        @JsonProperty("title_id") val titleId: Int = 0,
+        @JsonProperty("title_name") val titleName: String = "",
+        @JsonProperty("title_poster") val titlePoster: String? = null,
+        @JsonProperty("season_number") val seasonNumber: Int = 1,
+        @JsonProperty("episode_number") val episodeNumber: Int = 1
     )
     data class Category(@JsonProperty("pagination") val pagination: Pagination? = null)
     data class Pagination(@JsonProperty("data") val data: List<AnimeItem> = emptyList())
-    data class AnimeItem(@JsonProperty("id") val id: Int = 0, @JsonProperty("title") val title: String = "", @JsonProperty("poster") val poster: String? = null)
+    data class AnimeItem(
+        @JsonProperty("id") val id: Int = 0,
+        @JsonProperty("name") val name: String = "",
+        @JsonProperty("poster") val poster: String? = null,
+        @JsonProperty("tmdb_vote_average") val tmdbVote: Double? = null,
+        @JsonProperty("local_vote_average") val localVote: Double? = null,
+        @JsonProperty("mal_vote_average") val malVote: Double? = null
+    )
     data class Search(@JsonProperty("results") val results: List<AnimeItem> = emptyList())
     data class TitleResponse(@JsonProperty("title") val title: TitleDetail)
     data class TitleDetail(
@@ -180,6 +218,9 @@ class AnimeciX : MainAPI() {
         @JsonProperty("description") val description: String? = null,
         @JsonProperty("releaseDate") val releaseDate: String? = null,
         @JsonProperty("release_date") val releaseDateSnake: String? = null,
+        @JsonProperty("tmdb_vote_average") val tmdbVote: Double? = null,
+        @JsonProperty("local_vote_average") val localVote: Double? = null,
+        @JsonProperty("mal_vote_average") val malVote: Double? = null,
         @JsonProperty("year") val year: Int? = null,
         @JsonProperty("seasons") val seasons: List<Season> = emptyList()
     )

@@ -56,11 +56,20 @@ class Anizm : MainAPI() {
             val href = if (raw.startsWith("http")) raw else "$mainUrl$raw"
             if (!Regex("^https://anizm\\.com\\.tr/[^/]+-\\d+-bolum-izle$").matches(href)) return@forEach
             if (!seen.add(href)) return@forEach
-            val img = a.selectFirst("img")
-            val title = a.attr("aria-label").trim().ifBlank { a.attr("title").trim() }
-                .ifBlank { a.text().trim() }.ifBlank { img?.attr("alt")?.trim().orEmpty() }
-                .takeIf { it.isNotBlank() } ?: href.substringAfterLast('/').removeSuffix("-izle")
-            val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            val card = a.closest("article") ?: a.parent()
+            val img = a.selectFirst("img") ?: card?.selectFirst("img")
+            val baseTitle = card?.selectFirst("h1, h2, h3")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("aria-label").trim().substringBefore(" ilk bölümünü").trim().takeIf { it.isNotBlank() }
+                ?: a.attr("title").trim().takeIf { it.isNotBlank() }
+                ?: img?.attr("alt")?.trim()?.removeSuffix(" posteri")?.takeIf { it.isNotBlank() }
+                ?: a.text().trim().takeIf { it.isNotBlank() }
+                ?: href.substringAfterLast('/').removeSuffix("-izle")
+            val epNo = Regex("-(\\d+)-bolum-izle$").find(href)?.groupValues?.get(1)
+            val title = if (epNo != null && !baseTitle.contains(Regex("\\b$epNo\\b"))) "$baseTitle $epNo. Bölüm" else baseTitle
+            val poster = img?.attr("src")?.takeIf { it.isNotBlank() }
+                ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+                ?: img?.attr("data-v3-deferred-src")?.takeIf { it.isNotBlank() }
+                ?: img?.attr("data-lazy-src")?.takeIf { it.isNotBlank() }
             out.add(newMovieSearchResponse(title, href, TvType.Anime) { this.posterUrl = poster })
         }
         return out
@@ -246,7 +255,7 @@ class Anizm : MainAPI() {
                 } catch (_: Exception) {
                 }
                 if (got) return true
-                val norm = playerText.replace("\\/", "/")
+                val norm = playerText.replace("\\/", "/").replace("&quot;", "\"").replace("&amp;", "&")
                 val m3u8 = Regex("https?://[^\"'\\s<>\\\\]+\\.m3u8[^\"'\\s<>\\\\]*").find(norm)?.value
                 if (!m3u8.isNullOrBlank()) {
                     callback.invoke(newExtractorLink(
