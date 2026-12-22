@@ -57,6 +57,7 @@ class AsyaWatch : MainAPI() {
         val title = ld["name"]?.toString() ?: document.selectFirst("title")?.text()?.substringBefore(" izle") ?: return null
         val description = ld["description"]?.toString()
         val posterUrl = fixUrlNull(ld["image"]?.toString())
+        val rating = ((ld["aggregateRating"] as? Map<*, *>)?.get("ratingValue"))?.toString()
         val episodes = mutableListOf<Episode>()
         val seasons = ld["containsSeason"] as? List<*> ?: emptyList<Any?>()
         seasons.forEach { season ->
@@ -78,6 +79,7 @@ class AsyaWatch : MainAPI() {
         return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
             this.posterUrl = posterUrl
             this.plot = description
+            this.score = Score.from10(rating)
         }
     }
 

@@ -53,8 +53,17 @@ class Dizilla : MainAPI() {
             val img = a.selectFirst("img")
             val title = a.text().trim().ifBlank { img?.attr("alt")?.trim().orEmpty() }.takeIf { it.isNotBlank() } ?: return@forEach
             val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
+            var scope: org.jsoup.nodes.Element? = a
+            var up = 0
+            while (scope != null && scope.selectFirst(".ystar b") == null && up < 5) {
+                scope = scope.parent()
+                up++
+            }
+            val score = scope?.selectFirst(".ystar b")?.text()
+                ?.let { Regex("([0-9]+(?:[.,][0-9]+)?)").find(it)?.groupValues?.get(1)?.replace(",", ".") }
             out.add(newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = poster
+                this.score = Score.from10(score)
             })
         }
         return out

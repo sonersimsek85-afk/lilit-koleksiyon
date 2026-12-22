@@ -77,8 +77,18 @@ class DiziFilmIzle : MainAPI() {
             val rawPoster = img?.attr("src")?.takeIf { it.isNotBlank() }
                 ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             val poster = rawPoster?.replace(Regex("\\.avif(\\?.*)?$"), ".jpg")
+            var scope: org.jsoup.nodes.Element? = a
+            var up = 0
+            while (scope != null && scope.select("span.dynamic-island").isEmpty() && up < 6) {
+                scope = scope.parent()
+                up++
+            }
+            val score = scope?.select("span.dynamic-island")
+                ?.map { it.text().trim() }
+                ?.firstOrNull { it.toDoubleOrNull() != null }
             out.add(newMovieSearchResponse(title, href, TvType.Movie) {
                 this.posterUrl = poster
+                this.score = Score.from10(score)
             })
         }
         return out

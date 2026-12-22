@@ -73,14 +73,19 @@ class HDFilmCehennemi2 : MainAPI() {
         val href = fixUrlNull(this.attr("href")) ?: return null
         val title = this.selectFirst("h3")?.text() ?: return null
         val posterUrl = fixUrlNull(this.selectFirst("img")?.attr("src"))
+        val score = this.select("span.bg-primary")
+            .map { it.text().trim() }
+            .firstOrNull { it.toDoubleOrNull() != null }
         val isSeries = href.contains("/dizi/")
         return if (isSeries) {
             newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = posterUrl
+                this.score = Score.from10(score)
             }
         } else {
             newMovieSearchResponse(title, href, TvType.Movie) {
                 this.posterUrl = posterUrl
+                this.score = Score.from10(score)
             }
         }
     }
