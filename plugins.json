@@ -102,14 +102,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AsyaWatch.cs3",
         "status": 1,
-        "version": 6,
+        "version": 7,
         "name": "AsyaWatch",
         "internalName": "AsyaWatch",
         "authors": [
             "BTcozum"
         ],
         "description": "AsyaWatch - Asya dizileri ve filmleri",
-        "fileSize": 18939,
+        "fileSize": 19329,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -117,7 +117,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=asyawatch.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-3001dca24a7d2b5381cc9485eb521f3fbab6141f7caa6396275fae716c65b154"
+        "fileHash": "sha256-bf43ed1c845a49e79fc4b52fd98192cbffdd19795760cdfbdfe10fb772a6a833"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizibox.cs3",
@@ -286,7 +286,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/IzleAI.cs3",
         "status": 1,
-        "version": 9,
+        "version": 10,
         "name": "IzleAI",
         "internalName": "IzleAI",
         "authors": [
@@ -294,7 +294,7 @@
             "keyiflerolsun"
         ],
         "description": "1080P yabanc\u0131 film izle, T\u00fcrk\u00e7e dublaj ve T\u00fcrk\u00e7e altyaz\u0131l\u0131 film se\u00e7enekleri ile T\u00fcrkiye'nin en geni\u015f film ar\u015fivi 720pizle Full hd film izle.",
-        "fileSize": 34400,
+        "fileSize": 34690,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -303,12 +303,12 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=selcukflix.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-5ecff755e1404fe3b6437d01219b3358d2d3e489f8d543f0e37b8493204a2a07"
+        "fileHash": "sha256-6488bfd555c818cd92fcf1225875a647b803ccb8029d2094b1f373e4e4d279ef"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/JetFilmizle.cs3",
         "status": 1,
-        "version": 24,
+        "version": 25,
         "name": "JetFilmizle",
         "internalName": "JetFilmizle",
         "authors": [
@@ -316,7 +316,7 @@
             "keyiflerolsun"
         ],
         "description": "Binlerce Film \u0130zleme Se\u00e7ene\u011fiyle En \u0130yi Film \u0130zleme Sitesi",
-        "fileSize": 22972,
+        "fileSize": 23294,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -325,19 +325,19 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=jetfilmizle.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-b663fe44cd572010913295dc96ec58a61a4518304e825a5dd15df698d223c493"
+        "fileHash": "sha256-437eac9cd3a3caae7ff23a6bce4eaf28cc33cb088a5b2fbf9ccd48b7d0c34019"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/KultFilmler.cs3",
         "status": 1,
-        "version": 5,
+        "version": 6,
         "name": "KultFilmler",
         "internalName": "KultFilmler",
         "authors": [
             "BTcozum"
         ],
         "description": "KultFilmler - Ozenle secilmis en iyi filmler",
-        "fileSize": 25446,
+        "fileSize": 25640,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -346,19 +346,19 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=kultfilmler.net&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-fce1a540103d886cc0dfe04ad8339cd0ab0aa5a37b7f816b267472d5ebe78808"
+        "fileHash": "sha256-3fdfadf01e7342e5f4b3b306b19ac47f085c2d6ef3a0efa90fba408fa09f35f3"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/SezonlukDizi.cs3",
         "status": 1,
-        "version": 3,
+        "version": 4,
         "name": "SezonlukDizi",
         "internalName": "SezonlukDizi",
         "authors": [
             "BTcozum"
         ],
         "description": "SezonlukDizi - Guncel ve eski dizileri en iyi goruntu kalitesiyle izleyin",
-        "fileSize": 25963,
+        "fileSize": 26228,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -366,7 +366,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=sezonlukdizi.cc&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-e4e8f7b7041bc0bf303984bd36beed385c54837b9d6973c52f5766592a5b8337"
+        "fileHash": "sha256-68cd578c25e65383d98a64f957c57850ed008e6842a582ae7553f4ec08a808d6"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/TurkceAnime.cs3",
