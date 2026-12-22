@@ -16,7 +16,8 @@ import org.jsoup.nodes.Element
  */
 abstract class DiziLifePlatform(
     private val platformName: String,
-    private val platformSlug: String
+    private val platformSlug: String,
+    private val hasMovies: Boolean = true
 ) : MainAPI() {
     override var mainUrl = "https://dizi91.life"
     override var name = platformName
@@ -25,9 +26,11 @@ abstract class DiziLifePlatform(
     override val hasQuickSearch = false
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
-    override val mainPage = mainPageOf(
+    override val mainPage = if (hasMovies) mainPageOf(
         "$mainUrl/platform/$platformSlug?series_page=1" to "Diziler",
         "$mainUrl/platform/$platformSlug?movies_page=1" to "Filmler"
+    ) else mainPageOf(
+        "$mainUrl/platform/$platformSlug?series_page=1" to "Diziler"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -202,7 +205,7 @@ abstract class DiziLifePlatform(
 }
 
 class NetflixPlatform : DiziLifePlatform("Netflix", "netflix")
-class ExxenPlatform : DiziLifePlatform("Exxen", "exxen")
+class ExxenPlatform : DiziLifePlatform("Exxen", "exxen", hasMovies = false)
 class DisneyPlusPlatform : DiziLifePlatform("Disney+", "disney")
 class PrimeVideoPlatform : DiziLifePlatform("Prime Video", "prime-video")
 class HboMaxPlatform : DiziLifePlatform("HBO Max", "hbo-max")
