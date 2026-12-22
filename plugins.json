@@ -109,7 +109,7 @@
             "BTcozum"
         ],
         "description": "AsyaWatch - Asya dizileri ve filmleri",
-        "fileSize": 19329,
+        "fileSize": 19403,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -117,7 +117,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=asyawatch.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-bf43ed1c845a49e79fc4b52fd98192cbffdd19795760cdfbdfe10fb772a6a833"
+        "fileHash": "sha256-e965a806a6c1b795bddd78aad7e06e63441aa71c481c103956a11ef142724d69"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizibox.cs3",
@@ -142,14 +142,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/DiziFilmIzle.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "DiziFilmIzle",
         "internalName": "DiziFilmIzle",
         "authors": [
             "BTcozum"
         ],
         "description": "DiziFilmIzle - Film ve yabanci dizi izle",
-        "fileSize": 17219,
+        "fileSize": 17956,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -157,19 +157,19 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizifilmizle.to&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-c52ac57ccfc0a64854dd9acad563db90a6e89faf2a8e9a2e4a2ad8fa5ddb8128"
+        "fileHash": "sha256-14226b12cc3ad7305ced6af449a134e8ed3ea1574cdff25e2661bd1137fd0ebb"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizilla.cs3",
         "status": 1,
-        "version": 9,
+        "version": 10,
         "name": "Dizilla",
         "internalName": "Dizilla",
         "authors": [
             "BTcozum"
         ],
         "description": "Dizilla - Yabanci dizi izle",
-        "fileSize": 22495,
+        "fileSize": 22908,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -177,7 +177,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizilla.la&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-3f31fdcf10bec9197922703a00ffd18552ef8ebca68d72e8ce7a506e83af1af3"
+        "fileHash": "sha256-55af4c5f087381839525fb9f85e5fc98be13a9e827139256ac537cdaf9446211"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/DiziMag.cs3",
@@ -265,14 +265,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/HDFilmCehennemi2.cs3",
         "status": 1,
-        "version": 7,
+        "version": 8,
         "name": "HDFilmCehennemi2",
         "internalName": "HDFilmCehennemi2",
         "authors": [
             "BTcozum"
         ],
         "description": "HDFilmCehennemi2 - Full HD film ve dizi (yeni Laravel/Livewire tema, /api/search + vidload/vidmoly oynatici)",
-        "fileSize": 26176,
+        "fileSize": 26635,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -281,7 +281,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=hdfilmcehennemi2.biz&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-e9d9977388032822d2922acbbc870dc64e42388655355dbc4e0cf091c0d99147"
+        "fileHash": "sha256-b692bc31f9f901d4c6d2086f84857e9c18bca4f4a2b4a1121824563b18ce72a0"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/IzleAI.cs3",
