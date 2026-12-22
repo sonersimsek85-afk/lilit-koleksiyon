@@ -331,14 +331,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Platformlar.cs3",
         "status": 1,
-        "version": 1,
+        "version": 2,
         "name": "Platformlar",
         "internalName": "Platformlar",
         "authors": [
             "BTcozum"
         ],
-        "description": "Abonelik platformlari: Netflix, Exxen, Disney+, Prime Video, HBO Max, Apple TV+, TOD, Gain, Tabii, BluTV",
-        "fileSize": 17398,
+        "description": "Abonelik platformlari: Netflix, Exxen, Disney+, Prime Video, HBO Max, Apple TV+, TOD, Gain, Tabii, BluTV, Hulu",
+        "fileSize": 17499,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -347,7 +347,28 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizi91.life&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-be8d939f710b76324f0e7985d0d689c677505f344b0378dd5081f72f12dedfdc"
+        "fileHash": "sha256-55ec3fdfefce59c216d9b2379e9fb4caa916dca1f5f4253f05d0bfb1fd6aa4f3"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/PuhuTV.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "PuhuTV",
+        "internalName": "PuhuTV",
+        "authors": [
+            "BTcozum"
+        ],
+        "description": "puhutv resmi katalog (dizi, film, orijinal) ve HLS oynatma",
+        "fileSize": 32193,
+        "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
+        "language": "tr",
+        "tvTypes": [
+            "TvSeries",
+            "Movie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=puhutv.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-b5ea6b89a87b96dd7272bccbc965e789f9fe0efb2590a8300c215af24ed1ed55"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/SezonlukDizi.cs3",
