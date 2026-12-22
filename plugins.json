@@ -102,14 +102,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AsyaWatch.cs3",
         "status": 1,
-        "version": 8,
+        "version": 9,
         "name": "AsyaWatch",
         "internalName": "AsyaWatch",
         "authors": [
             "BTcozum"
         ],
         "description": "AsyaWatch - Asya dizileri ve filmleri",
-        "fileSize": 20127,
+        "fileSize": 20076,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -117,7 +117,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=asyawatch.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-59c9df8887718c8c3e346cac8af30e661273474bc55775d2475fc54354e66bc2"
+        "fileHash": "sha256-2615f1497201a735c897b414309ca5eac0bde5a49a51ac737ba6766da60b09d5"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizibox.cs3",
