@@ -34,8 +34,8 @@ class JetFilmizle : MainAPI() {
             return response
         }
     }
-    // 2026-11: jetfilmizle.now -> jetfilmizle.app (eski adres buraya 301 donuyor)
-    override var mainUrl              = "https://jetfilmizle.app"
+    // 22.12.2026: .app -> .uk (301 POST govdesini dusuruyordu)
+    override var mainUrl              = "https://jetfilmizle.uk"
     override var name                 = "JetFilmizle"
     override val hasMainPage          = true
     override var lang                 = "tr"
@@ -217,13 +217,40 @@ class JetFilmizle : MainAPI() {
             return 1
         }
 
-        // videopark.top -> worker uzerinden HLS/mp4
+        // videopark.top -> yeni oynatici: /cine/index.php/api/player?movie=ID -> worker/lookup -> HLS master
         if (embed.contains("videopark.top")) {
             val page = app.get(embed, referer = referer, interceptor = interceptor).text
-            // sayfa artik WORKER_BASE degil WORKER_URL kullaniyor
+            val origin = Regex("^(https?://[^/]+)").find(embed)?.groupValues?.get(1) ?: "https://videopark.top"
+            val dataApi = Regex("""data-api=["']([^"']+)""").find(page)?.groupValues?.get(1)
+            val movie = Regex("""data-movie=["']([^"']+)""").find(page)?.groupValues?.get(1)
+            val baseHref = Regex("""<base[^>]+href=["']([^"']+)""", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1) ?: "/"
+            if (!dataApi.isNullOrBlank() && !movie.isNullOrBlank()) {
+                val basePath = if (baseHref.startsWith("http")) baseHref else "$origin/${baseHref.trimStart('/')}"
+                val apiPath = basePath.trimEnd('/') + "/" + dataApi.trimStart('/')
+                val cfgText = app.get("${apiPath.trimEnd('/')}api/player?movie=$movie", referer = embed, interceptor = interceptor).text.replace("\\/", "/")
+                val worker = Regex(""""worker"\s*:\s*"([^"]+)"""").find(cfgText)?.groupValues?.get(1)
+                val lookup = Regex(""""lookup"\s*:\s*"([^"]+)"""").find(cfgText)?.groupValues?.get(1)
+                val cfgMovie = Regex(""""movie"\s*:\s*"([^"]+)"""").find(cfgText)?.groupValues?.get(1)
+                if (!worker.isNullOrBlank() && !lookup.isNullOrBlank() && (cfgMovie == null || cfgMovie == movie)) {
+                    val wBase = worker.trimEnd('/')
+                    val lookupUrl = if (lookup.startsWith("http")) lookup else "$wBase/${lookup.trimStart('/')}"
+                    val streamText = app.get(lookupUrl, referer = embed, interceptor = interceptor).text.replace("\\/", "/")
+                    val source = Regex(""""source"\s*:\s*"([^"]+)"""").find(streamText)?.groupValues?.get(1)
+                    if (!source.isNullOrBlank()) {
+                        val manifest = if (source.startsWith("http")) source else "$wBase/${source.trimStart('/')}"
+                        callback(newExtractorLink(source = "JetFilmizle", name = "HLS", url = manifest, type = ExtractorLinkType.M3U8) {
+                            this.referer = embed
+                            this.quality = Qualities.Unknown.value
+                            this.headers = mapOf("Referer" to embed, "User-Agent" to "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+                        })
+                        return 1
+                    }
+                }
+            }
+
+            // Eski videopark sayfalari: WORKER_BASE + VIDEO_ID
             val worker = Regex("""WORKER_(?:BASE|URL)\s*=\s*["']([^"']+)["']""").find(page)?.groupValues?.get(1)
                 ?: return 0
-            // VIDEO_ID artik tirnakli ve bosluklu yazilabiliyor
             val videoId = Regex("""VIDEO_ID\s*=\s*["']?(\d+)["']?""").find(page)?.groupValues?.get(1) ?: return 0
             val base    = worker.trimEnd('/')
 
