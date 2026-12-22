@@ -222,7 +222,8 @@ class AnimeciX : MainAPI() {
         @JsonProperty("local_vote_average") val localVote: Double? = null,
         @JsonProperty("mal_vote_average") val malVote: Double? = null,
         @JsonProperty("year") val year: Int? = null,
-        @JsonProperty("seasons") val seasons: List<Season> = emptyList()
+        @JsonProperty("seasons") val seasons: List<Season> = emptyList(),
+        @JsonProperty("videos") val videos: List<VideoItem> = emptyList()
     )
     data class Season(@JsonProperty("number") val number: Int = 1)
     data class TitleVideos(@JsonProperty("videos") val videos: List<VideoItem> = emptyList())
