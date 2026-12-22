@@ -193,8 +193,10 @@ class IzleAI : MainAPI() {
             ?.let { runCatching { iaiMapper.readTree(it) }.getOrNull() }
             ?: return false
 
-        val gateN  = cfg.path("gate").path("n").asText(null)?.orNullOrBlank()
-        val token  = if (gateN != null) "&p=${gateToken(gateN)}" else ""
+        val gateNode = cfg.path("gate")
+        val gateN  = gateNode.path("n").asText(null)?.orNullOrBlank()
+        val gateBits = gateNode.path("b").asInt(12).takeIf { it > 0 } ?: 12
+        val token  = if (gateN != null) "&p=${gateToken(page, gateN, gateBits)}" else ""
         val frameOrigin = frameUrl.substringBefore("?", "").substringAfter("://").let { "https://${it.substringBefore("/")}" }
 
         var found = false
@@ -293,9 +295,28 @@ class IzleAI : MainAPI() {
             String(c.doFinal(ct), Charsets.UTF_8).trim()
         }.getOrNull()?.takeIf { it.contains("/") }
 
-    /** np.js `ee()` ayni: SHA-256 ozeti 8 big-endian kelime; [3] & 0xFFF == 0 olana kadar base36 say. */
-    private fun gateToken(gateN: String): String {
+    /** NP_GATE JS: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0; eski surumde sabit tohum. */
+    private fun gateToken(page: String, gateN: String, bits: Int): String {
         val md = MessageDigest.getInstance("SHA-256")
+        if (page.contains("NP_GATE") && page.contains("fromCharCode")) {
+            val secret = Regex("String\\.fromCharCode\\(([0-9,\\s]+)\\)").find(page)
+                ?.groupValues?.get(1)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
+                ?.takeIf { it.isNotEmpty() }?.map { it.toChar() }?.joinToString("") ?: return ""
+            val shift = (32 - bits).coerceIn(1, 31)
+            var n = 0
+            while (n < 100_000_000) {
+                val s = n.toString(36)
+                val h = md.digest((s + "|" + secret + "|" + gateN).toByteArray(Charsets.UTF_8))
+                md.reset()
+                val w = ((h[16].toInt() and 0xFF) shl 24) or
+                        ((h[17].toInt() and 0xFF) shl 16) or
+                        ((h[18].toInt() and 0xFF) shl 8) or
+                        (h[19].toInt() and 0xFF)
+                if ((w ushr shift) == 0) return s
+                n++
+            }
+            return ""
+        }
         val prefix = "$gateN:$GATE_SEED:"
         var n = 0
         while (n < 100_000_000) {

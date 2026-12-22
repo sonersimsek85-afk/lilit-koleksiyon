@@ -34,14 +34,15 @@ object PichiveNp {
         val md = MessageDigest.getInstance("SHA-256")
         val inlineGate = html.contains("NP_GATE") && html.contains("fromCharCode")
         if (inlineGate) {
+            // NP_GATE JS: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
             val secret = extractSecret(html)
-            val prefix = "$gateN:$secret:"
+            val shift = (32 - bits).coerceIn(1, 31)
             for (i in 0 until 5_000_000) {
                 val nonce = i.toString(36)
-                val h = md.digest((prefix + nonce).toByteArray(Charsets.UTF_8)); md.reset()
-                val w1 = ((h[4].toInt() and 0xFF) shl 24) or ((h[5].toInt() and 0xFF) shl 16) or
-                    ((h[6].toInt() and 0xFF) shl 8) or (h[7].toInt() and 0xFF)
-                if ((w1 and 0xFFF) == 0) return nonce
+                val h = md.digest((nonce + "|" + secret + "|" + gateN).toByteArray(Charsets.UTF_8)); md.reset()
+                val w4 = ((h[16].toInt() and 0xFF) shl 24) or ((h[17].toInt() and 0xFF) shl 16) or
+                    ((h[18].toInt() and 0xFF) shl 8) or (h[19].toInt() and 0xFF)
+                if ((w4 ushr shift) == 0) return nonce
             }
         } else {
             val prefix = "$gateN:"

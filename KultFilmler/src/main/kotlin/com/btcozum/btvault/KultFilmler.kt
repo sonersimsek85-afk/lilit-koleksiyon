@@ -58,8 +58,7 @@ class KultFilmler : MainAPI() {
         "${mainUrl}/category/suc-filmleri-izle"                to "Suç",
         "${mainUrl}/category/tarih-filmleri-izle"              to "Tarih",
         "${mainUrl}/category/yerli-filmleri-izle"              to "Yerli",
-        "${mainUrl}/dizi-kategori/mini-dizi-izle"              to "Mini Diziler",
-        "${mainUrl}/dizi-kategori/dizi-izle"                   to "Diziler"
+        "${mainUrl}/dizi-kategori/mini-dizi-izle"              to "Mini Diziler"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {

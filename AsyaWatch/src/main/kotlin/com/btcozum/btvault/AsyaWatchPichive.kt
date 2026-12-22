@@ -28,8 +28,28 @@ object AsyaWatchPichive {
 
     private const val SALT = "MOT_u8HCc5"
 
-    private fun solveGate(n: String): String {
+    private fun solveGate(html: String, n: String, bits: Int): String {
         val md = MessageDigest.getInstance("SHA-256")
+        val inlineGate = html.contains("NP_GATE") && html.contains("fromCharCode")
+        if (inlineGate) {
+            // NP_GATE JS: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
+            val secret = Regex("String\\.fromCharCode\\(([0-9,\\s]+)\\)").find(html)
+                ?.groupValues?.get(1)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
+                ?.takeIf { it.isNotEmpty() }?.map { it.toChar() }?.joinToString("") ?: return ""
+            val shift = (32 - bits).coerceIn(1, 31)
+            for (i in 0 until 100_000_000) {
+                val nonce = i.toString(36)
+                val h = md.digest((nonce + "|" + secret + "|" + n).toByteArray(Charsets.UTF_8))
+                md.reset()
+                val w4 = ((h[16].toInt() and 0xFF) shl 24) or
+                    ((h[17].toInt() and 0xFF) shl 16) or
+                    ((h[18].toInt() and 0xFF) shl 8) or
+                    (h[19].toInt() and 0xFF)
+                if ((w4 ushr shift) == 0) return nonce
+            }
+            return ""
+        }
+        // Eski NP_GATE biciMi: sha256(gateN + ":MOT_u8HCc5:" + base36)[3] & 0xFFF == 0
         val prefix = "$n:$SALT:"
         for (i in 0 until 100_000_000) {
             val nonce = i.toString(36)
@@ -84,8 +104,10 @@ object AsyaWatchPichive {
         }
 
         val config = extractConfig(html) ?: return false
-        val gateN = config.optJSONObject("gate")?.optString("n").orEmpty()
-        val suffix = if (gateN.isNotBlank()) solveGate(gateN).takeIf { it.isNotBlank() }?.let { "&p=$it" } ?: "" else ""
+        val gate = config.optJSONObject("gate")
+        val gateN = gate?.optString("n").orEmpty()
+        val gateBits = gate?.optInt("b", 12) ?: 12
+        val suffix = if (gateN.isNotBlank()) solveGate(html, gateN, gateBits).takeIf { it.isNotBlank() }?.let { "&p=$it" } ?: "" else ""
 
         var found = false
         val sources = config.optJSONArray("sources")

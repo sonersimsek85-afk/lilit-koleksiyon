@@ -58,12 +58,15 @@ class TurkceAnime : MainAPI() {
             } else raw
             if (!Regex("^/anime/[^/]+/?$").matches(path)) return@forEach
             val href = "$mainUrl${path.trimEnd('/')}/"
-            if (!seen.add(href)) return@forEach
-            val img = a.selectFirst("img")
+            if (seen.contains(href)) return@forEach
+            val img = a.selectFirst("img") ?: return@forEach
+            val poster = img.attr("src").takeIf { it.isNotBlank() }
+                ?: img.attr("data-src").takeIf { it.isNotBlank() }
+                ?: return@forEach
+            seen.add(href)
             val title = a.selectFirst(".tile-title")?.text()?.trim()?.takeIf { it.isNotBlank() }
-                ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: img.attr("alt").trim().takeIf { it.isNotBlank() }
                 ?: a.text().trim().takeIf { it.isNotBlank() } ?: return@forEach
-            val poster = img?.attr("src")?.takeIf { it.isNotBlank() } ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
             out.add(newTvSeriesSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
             })
