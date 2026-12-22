@@ -308,7 +308,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/JetFilmizle.cs3",
         "status": 1,
-        "version": 25,
+        "version": 26,
         "name": "JetFilmizle",
         "internalName": "JetFilmizle",
         "authors": [
@@ -316,7 +316,7 @@
             "keyiflerolsun"
         ],
         "description": "Binlerce Film \u0130zleme Se\u00e7ene\u011fiyle En \u0130yi Film \u0130zleme Sitesi",
-        "fileSize": 23294,
+        "fileSize": 26327,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -325,7 +325,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=jetfilmizle.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-437eac9cd3a3caae7ff23a6bce4eaf28cc33cb088a5b2fbf9ccd48b7d0c34019"
+        "fileHash": "sha256-8ea8a125bad423616b31af057b0f960f4ad59577be72b2254f515eac708b8fdf"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/KultFilmler.cs3",
