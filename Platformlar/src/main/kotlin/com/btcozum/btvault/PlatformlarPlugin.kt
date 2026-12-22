@@ -18,5 +18,6 @@ class PlatformlarPlugin : Plugin() {
         registerMainAPI(GainPlatform())
         registerMainAPI(TabiiPlatform())
         registerMainAPI(BlutvPlatform())
+        registerMainAPI(HuluPlatform())
     }
 }
