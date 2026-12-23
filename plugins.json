@@ -102,14 +102,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AsyaWatch.cs3",
         "status": 1,
-        "version": 9,
+        "version": 10,
         "name": "AsyaWatch",
         "internalName": "AsyaWatch",
         "authors": [
             "BTcozum"
         ],
         "description": "AsyaWatch - Asya dizileri ve filmleri",
-        "fileSize": 20076,
+        "fileSize": 20414,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -117,7 +117,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=asyawatch.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-2615f1497201a735c897b414309ca5eac0bde5a49a51ac737ba6766da60b09d5"
+        "fileHash": "sha256-15bcf6eb4b0ba122d307cf6c2d68eb9fc9769c4422d63d71061e1333fbca3d86"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizibox.cs3",
@@ -163,14 +163,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizilla.cs3",
         "status": 1,
-        "version": 10,
+        "version": 11,
         "name": "Dizilla",
         "internalName": "Dizilla",
         "authors": [
             "BTcozum"
         ],
         "description": "Dizilla - Yabanci dizi izle",
-        "fileSize": 25761,
+        "fileSize": 26151,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -178,7 +178,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizilla.la&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-b674587b0a873d4880ebc137ef953208156b833e214b64fc6bf6715a44d9ba05"
+        "fileHash": "sha256-f52c792881785a32d7c392a24ee6f235948bd1ff9c9aa09147f6f8a692d4d77c"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizipod.cs3",
@@ -266,7 +266,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/IzleAI.cs3",
         "status": 1,
-        "version": 11,
+        "version": 12,
         "name": "IzleAI",
         "internalName": "IzleAI",
         "authors": [
@@ -274,7 +274,7 @@
             "keyiflerolsun"
         ],
         "description": "1080P yabanc\u0131 film izle, T\u00fcrk\u00e7e dublaj ve T\u00fcrk\u00e7e altyaz\u0131l\u0131 film se\u00e7enekleri ile T\u00fcrkiye'nin en geni\u015f film ar\u015fivi 720pizle Full hd film izle.",
-        "fileSize": 34691,
+        "fileSize": 35112,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -283,12 +283,12 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=selcukflix.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-7c785e5ba70cda63e8c7458a436e2c3a60e6e72e043c3f29bb5ea172ebebf592"
+        "fileHash": "sha256-4c2ac762b6d3c68974923136c70e8141442fc86386bbfcd4ac6e6877dc7b93fa"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/JetFilmizle.cs3",
         "status": 1,
-        "version": 26,
+        "version": 27,
         "name": "JetFilmizle",
         "internalName": "JetFilmizle",
         "authors": [
@@ -296,7 +296,7 @@
             "keyiflerolsun"
         ],
         "description": "Binlerce Film \u0130zleme Se\u00e7ene\u011fiyle En \u0130yi Film \u0130zleme Sitesi",
-        "fileSize": 26399,
+        "fileSize": 27944,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -305,7 +305,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=jetfilmizle.app&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-2960eff180d9df0facf20b7fc6c482fd30e4ea26a8d1e21d3c38ec3ef7ad9350"
+        "fileHash": "sha256-c6e3363d193a352da9d2dcb6e4ebac675c9594839bf44b64a73053dd3e5fddc9"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/KultFilmler.cs3",
