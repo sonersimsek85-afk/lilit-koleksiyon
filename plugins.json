@@ -2,7 +2,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AniArsiv.cs3",
         "status": 1,
-        "version": 14,
+        "version": 15,
         "name": "AniArsiv",
         "internalName": "AniArsiv",
         "authors": [
@@ -17,12 +17,12 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=aniarsiv.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-cc59fae3555d48d97779558b8c8710f71020fe2b554ccbc83848dc4a9ea100ea"
+        "fileHash": "sha256-300a18d638a79ef74326bc85f7ec57aa9eb8584fcbdf462362eece1a7bfaccc1"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/AnimeciX.cs3",
         "status": 1,
-        "version": 4,
+        "version": 5,
         "name": "AnimeciX",
         "internalName": "AnimeciX",
         "authors": [
@@ -37,7 +37,7 @@
         ],
         "iconUrl": "https://anm.cx/favicon.ico",
         "apiVersion": 1,
-        "fileHash": "sha256-32ba3be6e1c226f0c7f0fdd4d9ed21d3215339d94101979f9ebe28b4d2efd21b"
+        "fileHash": "sha256-59883b762b6e3cd44e822bb2c0d151badd5818624a84b535b0e1ffa98858af30"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Animexe.cs3",
@@ -142,7 +142,7 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/DiziFilmIzle.cs3",
         "status": 1,
-        "version": 10,
+        "version": 11,
         "name": "DiziFilmIzle",
         "internalName": "DiziFilmIzle",
         "authors": [
@@ -158,7 +158,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dizifilmizle.to&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-b6e1f8af91b37d580c43b1b8f7f84684c31e71e517daea7092c38e4142986f76"
+        "fileHash": "sha256-0a8a00b420bd01d9758148311b8b3869466b68d9bae2698f71d6de23e3887cff"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Dizilla.cs3",
@@ -393,14 +393,14 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/TurkceAnime.cs3",
         "status": 1,
-        "version": 9,
+        "version": 10,
         "name": "TurkceAnime",
         "internalName": "TurkceAnime",
         "authors": [
             "BTcozum"
         ],
         "description": "TurkceAnime - Turkce anime izle",
-        "fileSize": 18462,
+        "fileSize": 18463,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
@@ -408,6 +408,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=turkceanime.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-3558cebf3b96b2c1b24f5591ecccaa3e6da504da06b5975fdb657a2fda9820e7"
+        "fileHash": "sha256-7ed56aee04680c6a9b4970e6577ecddca6d69bb2ee169e3df2ed37e53f9d940f"
     }
 ]
