@@ -62,18 +62,42 @@ class Dizibox : MainAPI() {
     private suspend fun getSeries(): List<SeriesItem> {
         seriesCache?.let { return it }
         val doc = app.get("$mainUrl/", headers = LILIT_HEADERS).document
-        val items = doc.select("ul#all-tv-series-list li.search-target a[href*='/diziler/']")
-            .mapNotNull { a ->
-                val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val title = a.text().trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val img = a.selectFirst("img")
-                val rawPoster = img?.attr("data-src")?.takeIf { it.isNotBlank() }
-                    ?: img?.attr("src")?.takeIf { it.isNotBlank() }
-                val poster = rawPoster?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1")
-                val score = a.parent()?.selectFirst("span.label")?.text()?.trim()
-                SeriesItem(href, title, poster, score)
-            }
-            .distinctBy { it.url }
+        val found = LinkedHashMap<String, SeriesItem>()
+        fun add(item: SeriesItem?) {
+            if (item == null || item.url.isBlank() || item.title.isBlank()) return
+            val prev = found[item.url]
+            found[item.url] = if (prev == null) item else prev.copy(
+                poster = prev.poster ?: item.poster,
+                rating = prev.rating ?: item.rating
+            )
+        }
+        doc.select("ul#all-tv-series-list li.search-target a[href*='/diziler/']").forEach { a ->
+            val img = a.selectFirst("img")
+            val raw = img?.attr("data-src")?.takeIf { it.isNotBlank() } ?: img?.attr("src")?.takeIf { it.isNotBlank() }
+            add(SeriesItem(
+                a.attr("href"),
+                a.text().trim(),
+                raw?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1"),
+                a.parent()?.selectFirst("span.label")?.text()?.trim()
+            ))
+        }
+        // 23.12.2026: ana sayfa artik yil sirali liste kullaniyor (alfabetik katalog); kartlar icin
+        // ayni sayfadaki one cikan poster/article kartlarindan afis ve puan tamamlanir.
+        doc.select("ul.alphabetical-category-list li a[href*='/diziler/']").forEach { a ->
+            val title = a.attr("title").removeSuffix(" izle").trim().ifBlank { a.text().trim() }
+            add(SeriesItem(a.attr("href"), title, null, null))
+        }
+        doc.select("article.article-series-poster, article.poster-article").forEach { card ->
+            val a = card.selectFirst("a[href*='/diziler/']") ?: return@forEach
+            val img = card.selectFirst("img")
+            val title = card.selectFirst(".poster-title, .archive")?.text()?.trim()?.takeIf { it.isNotBlank() }
+                ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() } ?: return@forEach
+            val raw = img?.attr("data-src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+                ?: img?.attr("src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+            val rating = card.selectFirst(".imdb, .label")?.text()?.let { Regex("[0-9]+(?:[.,][0-9]+)?").find(it)?.value }
+            add(SeriesItem(a.attr("href"), title, raw?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1"), rating))
+        }
+        val items = found.values.toList()
         seriesCache = items
         return items
     }
@@ -90,18 +114,20 @@ class Dizibox : MainAPI() {
         val url = if (page <= 1) genreUrl else "${genreUrl.trimEnd('/')}/page/$page/"
         val doc: Document = app.get(url, headers = LILIT_HEADERS).document
         val known = try { getSeries().associateBy { it.url } } catch (_: Exception) { emptyMap() }
-        val cards = doc.select("article.poster-article")
+        val cards = doc.select("article.poster-article, article.article-series-poster")
         val items = cards.mapNotNull { card ->
             val a = card.selectFirst("a.figure-link[href], a[href*='/diziler/']") ?: return@mapNotNull null
             val href = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val img = card.selectFirst("img")
-            val title = card.selectFirst(".archive")?.text()?.trim()?.takeIf { it.isNotBlank() }
+            val title = card.selectFirst(".archive, .poster-title")?.text()?.trim()?.takeIf { it.isNotBlank() }
                 ?: img?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+                ?: a.attr("title").removeSuffix(" izle").trim().takeIf { it.isNotBlank() }
                 ?: return@mapNotNull null
             val rawPoster = img?.attr("data-src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
                 ?: img?.attr("src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
             val poster = rawPoster?.replace(Regex("-50x50\\.(jpg|jpeg|png|webp)$"), "-200x290.$1")
-            val rating = known[href]?.rating
+            val rating = card.selectFirst(".imdb, .label")?.text()?.let { Regex("[0-9]+(?:[.,][0-9]+)?").find(it)?.value }
+                ?: known[href]?.rating
             newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
                 this.posterUrl = poster
                 this.posterHeaders = LILIT_HEADERS
