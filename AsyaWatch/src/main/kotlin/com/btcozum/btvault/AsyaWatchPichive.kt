@@ -52,6 +52,26 @@ object AsyaWatchPichive {
                 }
                 return ""
             }
+            // 23.12.2026 NP_GATE bicimi: sha256(nonce + "|" + secret + "|" + gateN)[word] >>> shift == 0
+            val m3 = Regex("""NP_GATE\s*=\s*function\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*\{\s*var\s+(\w+)\s*=\s*String\.fromCharCode\([^)]*\)\s*;\s*for\s*\([^)]*\)\s*\{\s*var\s+(\w+)\s*=\s*\w+\.toString\((\d+)\)\s*;\s*if\s*\(\(\s*\2\(\s*\4\s*\+\s*'\s*\|\s*'\s*\+\s*\3\s*\+\s*'\s*\|\s*'\s*\+\s*\1\s*\)\s*\[(\d+)\]\s*>>>\s*(\d+)\s*\)\s*={2,3}\s*0\s*\)""").find(html)
+            if (m3 != null) {
+                val radix = m3.groupValues[5].toIntOrNull() ?: 10
+                val idx = m3.groupValues[6].toIntOrNull() ?: 0
+                val shift = m3.groupValues[7].toIntOrNull() ?: 20
+                val off = idx * 4
+                for (i in 0 until 20_000_000) {
+                    val nonce = i.toString(radix)
+                    val h = md.digest((nonce + "|" + secret + "|" + n).toByteArray(Charsets.UTF_8)); md.reset()
+                    if (off + 4 <= h.size) {
+                        val w = ((h[off].toInt() and 0xFF) shl 24) or
+                            ((h[off + 1].toInt() and 0xFF) shl 16) or
+                            ((h[off + 2].toInt() and 0xFF) shl 8) or
+                            (h[off + 3].toInt() and 0xFF)
+                        if ((w ushr shift) == 0) return nonce
+                    }
+                }
+                return ""
+            }
             // Onceki inline NP_GATE bicimi: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
             val shift = (32 - bits).coerceIn(1, 31)
             for (i in 0 until 20_000_000) {
