@@ -15,7 +15,9 @@ class AnimeciX : MainAPI() {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
             val response = chain.proceed(request)
-            if (response.body?.string()?.contains("Just a moment") == true) {
+            // peekBody govdeyi tuketmeden bakar; .string() govdeyi tuketip asagidaki parsedSafe'e bos birakir
+            if (response.peekBody(1024 * 1024).string().contains("Just a moment")) {
+                response.close()
                 return cloudflareKiller.intercept(chain)
             }
             return response
