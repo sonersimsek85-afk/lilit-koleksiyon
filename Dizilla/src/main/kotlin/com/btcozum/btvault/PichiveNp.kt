@@ -34,26 +34,44 @@ object PichiveNp {
         val md = MessageDigest.getInstance("SHA-256")
         val inlineGate = html.contains("NP_GATE") && html.contains("fromCharCode")
         if (inlineGate) {
-            // NP_GATE JS: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
             val secret = extractSecret(html)
+            // 22.12.2026 NP_GATE bicimi: hash(gateN + secret + nonce(radix) + secret)[idx] & mask == 0
+            val m = Regex("""NP_GATE\s*=\s*function\s*\(\s*\w+\s*,\s*(\w+)\s*\)\s*\{\s*var\s+\w+\s*=\s*String\.fromCharCode\([^)]*\)\s*;\s*for\s*\([^)]*\)\s*\{\s*var\s+(\w+)\s*=\s*[^;]*?\.toString\((\d+)\)\s*;\s*if\s*\(\(\s*\1\(\s*\w+\s*\+\s*\w+\s*\+\s*\2\s*\+\s*\w+\s*\)\s*\[(\d+)\]\s*&\s*(\d+)\s*\)\s*={2,3}\s*0\s*\)""").find(html)
+            if (m != null) {
+                val radix = m.groupValues[3].toIntOrNull() ?: 10
+                val idx = m.groupValues[4].toIntOrNull() ?: 0
+                val mask = m.groupValues[5].toIntOrNull() ?: 4095
+                val off = idx * 4
+                for (i in 0 until 20_000_000) {
+                    val nonce = i.toString(radix)
+                    val h = md.digest((gateN + secret + nonce + secret).toByteArray(Charsets.UTF_8)); md.reset()
+                    if (off + 4 <= h.size) {
+                        val w = ((h[off].toInt() and 0xFF) shl 24) or ((h[off + 1].toInt() and 0xFF) shl 16) or
+                            ((h[off + 2].toInt() and 0xFF) shl 8) or (h[off + 3].toInt() and 0xFF)
+                        if ((w and mask) == 0) return nonce
+                    }
+                }
+                return ""
+            }
+            // Onceki inline bicim: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
             val shift = (32 - bits).coerceIn(1, 31)
-            for (i in 0 until 5_000_000) {
+            for (i in 0 until 20_000_000) {
                 val nonce = i.toString(36)
                 val h = md.digest((nonce + "|" + secret + "|" + gateN).toByteArray(Charsets.UTF_8)); md.reset()
                 val w4 = ((h[16].toInt() and 0xFF) shl 24) or ((h[17].toInt() and 0xFF) shl 16) or
                     ((h[18].toInt() and 0xFF) shl 8) or (h[19].toInt() and 0xFF)
                 if ((w4 ushr shift) == 0) return nonce
             }
-        } else {
-            val prefix = "$gateN:"
-            val shift = (32 - bits).coerceIn(1, 31)
-            for (i in 0 until 5_000_000) {
-                val nonce = i.toString()
-                val h = md.digest((prefix + nonce).toByteArray(Charsets.UTF_8)); md.reset()
-                val w0 = ((h[0].toInt() and 0xFF) shl 24) or ((h[1].toInt() and 0xFF) shl 16) or
-                    ((h[2].toInt() and 0xFF) shl 8) or (h[3].toInt() and 0xFF)
-                if ((w0 ushr shift) == 0) return nonce
-            }
+            return ""
+        }
+        // Eski sabit bicim: sha256(gateN:nonce)[0..3] >>> (32-bits) == 0
+        val shift = (32 - bits).coerceIn(1, 31)
+        for (i in 0 until 20_000_000) {
+            val nonce = i.toString()
+            val h = md.digest((gateN + ":" + nonce).toByteArray(Charsets.UTF_8)); md.reset()
+            val w0 = ((h[0].toInt() and 0xFF) shl 24) or ((h[1].toInt() and 0xFF) shl 16) or
+                ((h[2].toInt() and 0xFF) shl 8) or (h[3].toInt() and 0xFF)
+            if ((w0 ushr shift) == 0) return nonce
         }
         return ""
     }

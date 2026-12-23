@@ -3,6 +3,7 @@
 package com.btcozum.btvault
 
 import org.jsoup.nodes.Element
+import org.json.JSONObject
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.*
 import com.lagradost.cloudstream3.network.CloudflareKiller
@@ -203,6 +204,33 @@ class JetFilmizle : MainAPI() {
         return emitted > 0
     }
 
+    private suspend fun emitJsonStreams(info: String, embed: String, callback: (ExtractorLink) -> Unit): Int {
+        val json = try { JSONObject(info) } catch (_: Exception) { null } ?: return 0
+        var count = 0
+        val hls = json.optJSONObject("hlsSource")?.optString("file")?.takeIf { it.isNotBlank() }
+        if (hls != null) {
+            callback(newExtractorLink(source = "JetFilmizle", name = "HLS", url = hls, type = ExtractorLinkType.M3U8) {
+                this.referer = embed
+                this.quality = Qualities.Unknown.value
+                this.headers = mapOf("Referer" to embed, "User-Agent" to "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+            })
+            count++
+        }
+        val mp4s = json.optJSONArray("mp4Sources")
+        if (mp4s != null) {
+            for (i in 0 until mp4s.length()) {
+                val file = mp4s.optJSONObject(i)?.optString("file")?.takeIf { it.isNotBlank() } ?: continue
+                val label = mp4s.optJSONObject(i)?.optString("label").orEmpty().ifBlank { "MP4" }
+                callback(newExtractorLink(source = "JetFilmizle", name = label, url = file, type = ExtractorLinkType.VIDEO) {
+                    this.referer = embed
+                    this.quality = Qualities.Unknown.value
+                })
+                count++
+            }
+        }
+        return count
+    }
+
     /** Bir oynatici embed adresini gercek dosya baglantilarina cevirir. */
     private suspend fun resolveEmbed(embed: String, referer: String, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit): Int {
         // playerx.info -> sayfadaki jwplayer sources[] (HLS watch/<id>/<token>)
@@ -221,10 +249,32 @@ class JetFilmizle : MainAPI() {
             return 1
         }
 
-        // videopark.top -> yeni oynatici: /cine/index.php/api/player?movie=ID -> worker/lookup -> HLS master
+        // videopark.top -> /vip/?id=... (WORKER_URL + PUB_ID/PUBLISHER_ID -> /api/stream JSON)
+        // veya eski sayfalar: WORKER_BASE + VIDEO_ID -> /api/video JSON; data-api/data-movie -> /api/player
         if (embed.contains("videopark.top")) {
             val page = app.get(embed, referer = referer, interceptor = interceptor).text
             val origin = Regex("^(https?://[^/]+)").find(embed)?.groupValues?.get(1) ?: "https://videopark.top"
+
+            val nWorker = Regex("""WORKER_(?:URL|BASE)\s*=\s*['"]([^'"]+)['"]""").find(page)?.groupValues?.get(1)?.trimEnd('/')
+            val nVideoId = Regex("""VIDEO_ID\s*=\s*["']?([A-Za-z0-9_\-]+)["']?""").find(page)?.groupValues?.get(1)
+            val nPubId = Regex("""PUB_ID\s*=\s*["']([^"']+)["']""").find(page)?.groupValues?.get(1)
+            val nPublisherId = Regex("""PUBLISHER_ID\s*=\s*["']([^"']*)["']""").find(page)?.groupValues?.get(1)
+            val nTitle = Regex("""VIDEO_TITLE\s*=\s*["']([^"']*)["']""").find(page)?.groupValues?.get(1)
+            if (!nWorker.isNullOrBlank() && (!nPubId.isNullOrBlank() || !nVideoId.isNullOrBlank())) {
+                val apiUrl = if (!nPubId.isNullOrBlank()) {
+                    val title = java.net.URLEncoder.encode(nTitle?.takeIf { it.isNotBlank() } ?: nVideoId.orEmpty(), "UTF-8")
+                    val base = "$nWorker/api/stream?pubId=${java.net.URLEncoder.encode(nPubId, "UTF-8")}&title=$title"
+                    if (!nPublisherId.isNullOrBlank()) "$base&publisherId=${java.net.URLEncoder.encode(nPublisherId, "UTF-8")}" else base
+                } else {
+                    "$nWorker/api/video?id=${java.net.URLEncoder.encode(nVideoId, "UTF-8")}"
+                }
+                val info = try { app.get(apiUrl, referer = embed, interceptor = interceptor).text } catch (_: Exception) { "" }
+                if (info.isNotBlank()) {
+                    val emitted = emitJsonStreams(info, embed, callback)
+                    if (emitted > 0) return emitted
+                }
+            }
+
             val dataApi = Regex("""data-api=["']([^"']+)""").find(page)?.groupValues?.get(1)
             val movie = Regex("""data-movie=["']([^"']+)""").find(page)?.groupValues?.get(1)
             val baseHref = Regex("""<base[^>]+href=["']([^"']+)""", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1) ?: "/"
@@ -251,40 +301,7 @@ class JetFilmizle : MainAPI() {
                     }
                 }
             }
-
-            // Eski videopark sayfalari: WORKER_BASE + VIDEO_ID
-            val worker = Regex("""WORKER_(?:BASE|URL)\s*=\s*["']([^"']+)["']""").find(page)?.groupValues?.get(1)
-                ?: return 0
-            val videoId = Regex("""VIDEO_ID\s*=\s*["']?(\d+)["']?""").find(page)?.groupValues?.get(1) ?: return 0
-            val base    = worker.trimEnd('/')
-
-            val info = app.get("$base/api/video?id=$videoId", referer = embed, interceptor = interceptor).text
-
-            var emitted = 0
-
-            // HLS
-            val hls = Regex(""""hlsSource"\s*:\s*\{[\s\S]{0,400}?"file"\s*:\s*"(https?://[^"]+)"""")
-                .find(info)?.groupValues?.get(1)
-            if (!hls.isNullOrBlank()) {
-                callback(newExtractorLink(source = "JetFilmizle", name = "HLS", url = hls, type = ExtractorLinkType.M3U8) {
-                    this.referer = base
-                    this.quality = Qualities.Unknown.value
-                })
-                emitted++
-            }
-
-            // MP4 kaynaklari
-            val mp4s = Regex(""""mp4Sources"\s*:\s*\[([\s\S]{0,2000}?)\]""").find(info)?.groupValues?.get(1).orEmpty()
-            Regex("""(https?://[^"'\s\\]+\.mp4[^"'\s\\]*)""").findAll(mp4s).map { it.groupValues[1] }
-                .distinct().forEach { mp4 ->
-                    callback(newExtractorLink(source = "JetFilmizle", name = "MP4", url = mp4, type = ExtractorLinkType.VIDEO) {
-                        this.referer = base
-                        this.quality = Qualities.Unknown.value
-                    })
-                    emitted++
-                }
-
-            return emitted
+            return 0
         }
 
         // diger kaynaklar (VK, OkRu, Moly, SPlay ...) hazir extractor'larla acilir

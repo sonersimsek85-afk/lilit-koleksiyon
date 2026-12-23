@@ -310,9 +310,28 @@ class IzleAI : MainAPI() {
             val secret = Regex("String\\.fromCharCode\\(([0-9,\\s]+)\\)").find(page)
                 ?.groupValues?.get(1)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
                 ?.takeIf { it.isNotEmpty() }?.map { it.toChar() }?.joinToString("") ?: return ""
+            // 22.12.2026 NP_GATE bicimi: hash(gateN + secret + nonce(radix) + secret)[idx] & mask == 0
+            val m = Regex("""NP_GATE\s*=\s*function\s*\(\s*\w+\s*,\s*(\w+)\s*\)\s*\{\s*var\s+\w+\s*=\s*String\.fromCharCode\([^)]*\)\s*;\s*for\s*\([^)]*\)\s*\{\s*var\s+(\w+)\s*=\s*[^;]*?\.toString\((\d+)\)\s*;\s*if\s*\(\(\s*\1\(\s*\w+\s*\+\s*\w+\s*\+\s*\2\s*\+\s*\w+\s*\)\s*\[(\d+)\]\s*&\s*(\d+)\s*\)\s*={2,3}\s*0\s*\)""").find(page)
+            if (m != null) {
+                val radix = m.groupValues[3].toIntOrNull() ?: 10
+                val idx = m.groupValues[4].toIntOrNull() ?: 0
+                val mask = m.groupValues[5].toIntOrNull() ?: 4095
+                val off = idx * 4
+                for (i in 0 until 20_000_000) {
+                    val nonce = i.toString(radix)
+                    val h = md.digest((gateN + secret + nonce + secret).toByteArray(Charsets.UTF_8)); md.reset()
+                    if (off + 4 <= h.size) {
+                        val w = ((h[off].toInt() and 0xFF) shl 24) or ((h[off + 1].toInt() and 0xFF) shl 16) or
+                            ((h[off + 2].toInt() and 0xFF) shl 8) or (h[off + 3].toInt() and 0xFF)
+                        if ((w and mask) == 0) return nonce
+                    }
+                }
+                return ""
+            }
+            // Onceki inline bicim: sha256(nonce + "|" + secret + "|" + gateN)[4] >>> (32 - bits) == 0
             val shift = (32 - bits).coerceIn(1, 31)
             var n = 0
-            while (n < 100_000_000) {
+            while (n < 20_000_000) {
                 val s = n.toString(36)
                 val h = md.digest((s + "|" + secret + "|" + gateN).toByteArray(Charsets.UTF_8))
                 md.reset()
@@ -327,7 +346,7 @@ class IzleAI : MainAPI() {
         }
         val prefix = "$gateN:$GATE_SEED:"
         var n = 0
-        while (n < 100_000_000) {
+        while (n < 20_000_000) {
             val s = n.toString(36)
             val h = md.digest((prefix + s).toByteArray(Charsets.UTF_8))
             md.reset()
