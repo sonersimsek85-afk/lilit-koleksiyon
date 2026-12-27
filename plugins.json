@@ -331,23 +331,23 @@
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/Platformlar.cs3",
         "status": 1,
-        "version": 2,
+        "version": 3,
         "name": "Platformlar",
         "internalName": "Platformlar",
         "authors": [
             "BTcozum"
         ],
         "description": "Abonelik platformlari: Netflix, Exxen, Disney+, Prime Video, HBO Max, Apple TV+, TOD, Gain, Tabii, BluTV, Hulu",
-        "fileSize": 17499,
+        "fileSize": 17498,
         "repositoryUrl": "https://github.com/sonersimsek85-afk/lilit-koleksiyon",
         "language": "tr",
         "tvTypes": [
             "Movie",
             "TvSeries"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=dizi91.life&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=dizi92.life&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-55ec3fdfefce59c216d9b2379e9fb4caa916dca1f5f4253f05d0bfb1fd6aa4f3"
+        "fileHash": "sha256-160865548d7b181b42b9f3d01cf125e8456b7c4a084f43c6bdeed6a2fb0ed185"
     },
     {
         "url": "https://raw.githubusercontent.com/sonersimsek85-afk/lilit-koleksiyon/builds/PuhuTV.cs3",
