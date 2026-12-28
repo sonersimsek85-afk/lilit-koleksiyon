@@ -35,6 +35,27 @@ object PichiveNp {
         val inlineGate = html.contains("NP_GATE") && html.contains("fromCharCode")
         if (inlineGate) {
             val secret = extractSecret(html)
+            // 28.12.2026 NP_GATE bicimi: (sha256(secret + gateN + "." + nonce(radix))[word] & mask) == 0
+            val m8 = Regex("""NP_GATE\s*=\s*function\s*\(\s*\w+\s*,\s*(\w+)\s*\)\s*\{\s*var\s+(\w+)\s*=\s*String\.fromCharCode\([0-9,\s]+\)\s*;\s*for\s*\([^)]*\)\s*\{\s*var\s+(\w+)\s*=\s*[^;]*?\.toString\((\d+)\)\s*;\s*if\s*\(\(\s*\1\(\s*\2\s*\+\s*\w+\s*\+\s*'\s*\.\s*'\s*\+\s*\3\s*\)\s*\[(\d+)\]\s*&\s*(\d+)\s*\)\s*={2,3}\s*0\s*\)""").find(html)
+            if (m8 != null) {
+                val radix = m8.groupValues[4].toIntOrNull() ?: 10
+                val idx = m8.groupValues[5].toIntOrNull() ?: 0
+                val mask = m8.groupValues[6].toIntOrNull() ?: 4095
+                val off = idx * 4
+                for (i in 0 until 20_000_000) {
+                    val nonce = i.toString(radix)
+                    val h = md.digest((secret + gateN + "." + nonce).toByteArray(Charsets.UTF_8)); md.reset()
+                    if (off + 4 <= h.size) {
+                        val w = ((h[off].toInt() and 0xFF) shl 24) or
+                            ((h[off + 1].toInt() and 0xFF) shl 16) or
+                            ((h[off + 2].toInt() and 0xFF) shl 8) or
+                            (h[off + 3].toInt() and 0xFF)
+                        if ((w and mask) == 0) return nonce
+                    }
+                }
+                return ""
+            }
+
             // 26.12.2026 NP_GATE bicimi: (sha256(gateN + secret + nonce(radix) + secret)[word] >>> shift) == 0
             val m7 = Regex("""NP_GATE\s*=\s*function\s*\(\s*\w+\s*,\s*(\w+)\s*\)\s*\{\s*var\s+\w+\s*=\s*String\.fromCharCode\([^)]*\)\s*;\s*for\s*\([^)]*\)\s*\{\s*var\s+(\w+)\s*=\s*[^;]*?\.toString\((\d+)\)\s*;\s*if\s*\(\(\s*\1\(\s*\w+\s*\+\s*\w+\s*\+\s*\2\s*\+\s*\w+\s*\)\s*\[(\d+)\]\s*>>>\s*(\d+)\s*\)\s*={2,3}\s*0\s*\)""").find(html)
             if (m7 != null) {
