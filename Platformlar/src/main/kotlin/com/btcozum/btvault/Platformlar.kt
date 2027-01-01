@@ -10,7 +10,7 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.jsoup.nodes.Element
 
 /**
- * DiziLife (dizi92.life) platform sayfalarinin ayri kaynaklara bolunmus hali.
+ * DiziLife (dizi93.life) platform sayfalarinin ayri kaynaklara bolunmus hali.
  * Kaynak adi yalnizca platform adidir: Netflix, Exxen, Disney+ ...
  * DiziLife.cs3 kaynak kodundan uyarlanmistir (blackhope01/cloudstream-plugins).
  */
@@ -19,7 +19,7 @@ abstract class DiziLifePlatform(
     private val platformSlug: String,
     private val hasMovies: Boolean = true
 ) : MainAPI() {
-    override var mainUrl = "https://dizi92.life"
+    override var mainUrl = "https://dizi93.life"
     override var name = platformName
     override val hasMainPage = true
     override var lang = "tr"

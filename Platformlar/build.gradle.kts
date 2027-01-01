@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     authors     = listOf("BTcozum")
@@ -10,5 +10,5 @@ cloudstream {
     **/
     status  = 1
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://www.google.com/s2/favicons?domain=dizi92.life&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=dizi93.life&sz=%size%"
 }
